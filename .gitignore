@@ -1,20 +1,4 @@
-# Environment & secrets
-.env
-.env.*
-!.env.example
-
-# Dependencies
 node_modules/
-venv/
 .venv/
-
-# System files
+venv/
 .DS_Store
-Thumbs.db
-
-# Logs
-*.log
-
-# Editor
-.vscode/
-.idea/
