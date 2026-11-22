@@ -282,7 +282,14 @@ export function createDrive({ apiKey = '', getToken = () => null, fetchImpl, sle
 
   /** Uji kunci: berhasil bila API key valid, Drive API aktif, dan referrer cocok. */
   async function ping({ signal } = {}) {
-    await json(url('/files', { pageSize: '1', fields: 'files(id)' }), { signal, headers: hdrs() });
+    try {
+      await json(url('/files', { pageSize: '1', fields: 'files(id)' }), { signal, headers: hdrs() });
+    } catch (e) {
+      // Tanpa login, Google menjawab 403/404/401 untuk daftar "file saya". Artinya kunci DITERIMA
+      // (sampai ke API); hanya kunci salah / API belum aktif / referrer salah yang berarti gagal.
+      if (e instanceof DriveError && ['forbidden', 'notfound', 'auth'].includes(e.code)) return true;
+      throw e;
+    }
     return true;
   }
 

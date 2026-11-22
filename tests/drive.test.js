@@ -159,3 +159,10 @@ test('OAuth: header Authorization + resource key terkirim', async () => {
   assert.equal(log[0].headers['X-Goog-Drive-Resource-Keys'], 'f1/0-rk');
   assert.ok(!log[0].url.includes('key='), 'tanpa API key bila hanya OAuth');
 });
+
+test('ping: 403 tanpa login = kunci diterima; kunci salah = gagal', async () => {
+  const mk = (status, body) => createDrive({ apiKey: 'k', retries: 0, fetchImpl: async () => new Response(JSON.stringify(body), { status, headers: { 'content-type': 'application/json' } }) });
+  assert.equal(await mk(403, { error: { message: 'Login Required', errors: [{ reason: 'forbidden' }] } }).ping(), true);
+  await assert.rejects(mk(400, { error: { message: 'API key not valid' } }).ping(), (e) => e.code === 'key');
+  await assert.rejects(mk(403, { error: { message: 'x', errors: [{ reason: 'accessNotConfigured' }] } }).ping(), (e) => e.code === 'api-off');
+});
