@@ -1,0 +1,60 @@
+<!DOCTYPE html>
+<html lang="id" data-theme="dark">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="dark light">
+<meta name="description" content="MyFile — toolbox PDF yang berjalan sepenuhnya di browser Anda. Gabung, pisah, kompres, dan rapikan nama file tanpa mengunggah apa pun.">
+<!-- Semua pemrosesan lokal: koneksi keluar dikunci ke origin sendiri. Ubah connect-src hanya bila menambah integrasi (mis. Google Drive). -->
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'wasm-unsafe-eval' https://accounts.google.com; style-src 'self' 'unsafe-inline' https://accounts.google.com; img-src 'self' data: blob:; font-src 'self'; connect-src 'self' blob: https://www.googleapis.com https://accounts.google.com; frame-src https://accounts.google.com; worker-src 'self' blob:; object-src 'none'; base-uri 'self'; form-action 'none'">
+<title>MyFile — File Atelier</title>
+<link rel="icon" href="assets/favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="assets/css/style.css">
+<script src="js/theme-boot.js"></script>
+</head>
+<body>
+<a class="skip-link" href="#main">Lompat ke konten</a>
+<div class="bg-layer" aria-hidden="true"></div>
+<div class="grain" aria-hidden="true"></div>
+<div class="scrim" id="scrim"></div>
+
+<div class="app">
+  <aside class="sidebar" id="sidebar" aria-label="Navigasi utama">
+    <div class="brand">
+      <a href="#/" class="brand-mark" aria-label="MyFile — Beranda"><span class="b1">My</span><span class="b2">File</span></a>
+      <div class="brand-sub">File Atelier</div>
+    </div>
+    <nav class="nav" id="nav" aria-label="Menu"></nav>
+    <div class="sidebar-footer" id="sidebarFooter"></div>
+  </aside>
+
+  <div class="main">
+    <header class="topbar">
+      <button class="icon-btn menu-btn" id="menuBtn" type="button" aria-label="Buka menu" aria-controls="sidebar" aria-expanded="false"></button>
+      <div class="crumb">
+        <span class="crumb-num" id="crumbNum" aria-hidden="true">01</span>
+        <div class="topbar-title" id="topbarTitle">Beranda</div>
+      </div>
+      <div class="search-box" role="search">
+        <span id="searchIco" aria-hidden="true"></span>
+        <label for="searchInput" class="sr-only">Cari file di My Files</label>
+        <input id="searchInput" type="search" placeholder="Cari file…" autocomplete="off">
+        <span class="kbd" aria-hidden="true" id="kbdHint">Ctrl K</span>
+      </div>
+      <button class="icon-btn" id="themeToggle" type="button" aria-label="Ganti tema"></button>
+    </header>
+
+    <main id="main" class="content" tabindex="-1">
+      <div id="view"></div>
+      <noscript><div class="card panel"><h2>JavaScript diperlukan</h2><p class="sub">MyFile memproses file di browser Anda, sehingga membutuhkan JavaScript.</p></div></noscript>
+    </main>
+  </div>
+</div>
+
+<div class="toast-region" id="toastRegion" role="status" aria-live="polite" aria-atomic="false"></div>
+
+<script src="assets/vendor/pdf-lib.min.js" defer></script>
+<script src="assets/vendor/jszip.min.js" defer></script>
+<script type="module" src="js/main.js"></script>
+</body>
+</html>
