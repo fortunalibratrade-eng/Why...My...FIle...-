@@ -21,7 +21,7 @@ const SKIP_REASON = {
 };
 
 export class DriveError extends Error {
-  constructor(code, message, status = 0) { super(message); this.name = 'DriveError'; this.code = code; this.status = status; }
+  constructor(code, message, status = 0, detail = '') { super(message); this.name = 'DriveError'; this.code = code; this.status = status; this.detail = detail; }
 }
 
 // ---------------------------------------------------------------- parse tautan
@@ -144,7 +144,9 @@ export function createDrive({ apiKey = '', getToken = () => null, fetchImpl, sle
       try { body = await res.clone().json(); } catch { /* bukan JSON */ }
       const [code, msg] = mapError(res.status, body);
       if (attempt < retries && retryable(code, res.status)) { await sleep(400 * 2 ** attempt + Math.random() * 200, signal); continue; }
-      throw new DriveError(code, msg, res.status);
+      const e = body?.error || {};
+      const detail = `HTTP ${res.status} · ${e.errors?.[0]?.reason || e.status || '-'} · ${String(e.message || '').slice(0, 200)}`;
+      throw new DriveError(code, msg, res.status, detail);
     }
   }
   const json = async (u, o) => (await request(u, o)).json();

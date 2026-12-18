@@ -105,6 +105,7 @@ export function mountCloudImport(host, { navigate } = {}) {
       drawResult();
     } catch (err) {
       status(err instanceof DriveError ? err.message : 'Gagal membaca folder. Coba lagi.', 'st-err');
+      if (err?.detail) { const d = document.createElement('div'); d.className = 'cloud-path'; d.textContent = 'Detail teknis dari Google: ' + err.detail; $('#cStat').appendChild(d); }
       if (!(err instanceof DriveError)) console.error(err);
     }
     busy = false; ac = null; $('#cGo').disabled = false;

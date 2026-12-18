@@ -109,7 +109,7 @@ export function mount(root) {
       if (!k.apiKey) { msg.textContent = 'Tersimpan (tanpa API key).'; return; }
       msg.textContent = 'Menguji…';
       try { await createDrive({ apiKey: k.apiKey, retries: 0 }).ping(); msg.textContent = 'Kunci berfungsi ✓'; toast('Kunci Google berfungsi.'); }
-      catch (err) { msg.textContent = err.message; }
+      catch (err) { msg.textContent = err.message + (err.detail ? ` [${err.detail}]` : ''); }
       return;
     }
     if (e.target.closest('#gClear')) { clearGoogleConfig(); draw(); toast('Kunci Google dihapus dari browser ini.'); return; }
