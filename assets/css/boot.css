@@ -1,0 +1,26 @@
+/* Layar pembuka — dimuat sebelum CSS utama agar tampil sejak byte pertama. Selalu gelap (warna merek). */
+#boot { position: fixed; inset: 0; z-index: 1000; display: grid; place-items: center; background: #0D0C0A; color: #F2EFE9;
+  font-family: 'Inter', system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif; transition: opacity .5s ease, visibility .5s; }
+#boot::before { content: ''; position: absolute; inset: 0; pointer-events: none;
+  background: radial-gradient(ellipse 60% 50% at 50% 42%, rgba(209,180,106,.10), transparent 70%); }
+#boot.done { opacity: 0; visibility: hidden; }
+.boot-in { position: relative; width: min(320px, 78vw); display: grid; justify-items: center; text-align: center; }
+#boot .boot-mark { width: 84px; height: auto; overflow: visible; }
+#boot .lm-frame { stroke: #F2EFE9; }
+#boot .lm-frame path, #boot .lm-f { stroke-dasharray: 1; stroke-dashoffset: 1; animation: bootDraw 1.15s cubic-bezier(.65,0,.35,1) forwards; }
+#boot .lm-m { animation-delay: .35s !important; }
+#boot .lm-f { stroke: #D1B46A; animation-delay: .75s; }
+#boot .lm-fold { fill: #D1B46A; opacity: 0; transform-box: fill-box; transform-origin: 0 100%; animation: bootFold .5s .55s cubic-bezier(.2,.8,.2,1) forwards; }
+@keyframes bootDraw { to { stroke-dashoffset: 0; } }
+@keyframes bootFold { from { opacity: 0; transform: scale(.4) rotate(-14deg); } to { opacity: 1; transform: none; } }
+.boot-word { margin-top: 22px; font-family: 'Playfair Display', 'Iowan Old Style', 'Palatino Linotype', Palatino, Georgia, serif; font-size: 2.3rem; line-height: 1; letter-spacing: -.02em; font-weight: 600; opacity: 0; animation: bootUp .6s .9s ease forwards; }
+.boot-word i { color: #D1B46A; font-weight: 500; }
+.boot-sub { margin-top: 9px; font-size: .62rem; letter-spacing: .42em; text-transform: uppercase; color: rgba(242,239,233,.55); font-weight: 600; padding-left: .42em; opacity: 0; animation: bootUp .6s 1.05s ease forwards; }
+.boot-bar { margin-top: 38px; width: 100%; height: 2px; border-radius: 2px; background: rgba(242,239,233,.12); overflow: hidden; opacity: 0; animation: bootUp .5s 1s ease forwards; }
+.boot-bar > i { display: block; height: 100%; width: 100%; background: linear-gradient(90deg, #a98f4d, #D1B46A, #ecd9a0); transform-origin: 0 50%; transform: scaleX(var(--p, 0)); transition: transform .35s cubic-bezier(.4,0,.2,1); }
+.boot-meta { margin-top: 12px; width: 100%; display: flex; justify-content: space-between; gap: 12px; font-size: .74rem; color: rgba(242,239,233,.6); opacity: 0; animation: bootUp .5s 1s ease forwards; }
+.boot-meta b { font-family: 'JetBrains Mono', ui-monospace, Menlo, Consolas, monospace; font-weight: 500; color: #D1B46A; font-variant-numeric: tabular-nums; }
+.boot-by { position: absolute; left: 0; right: 0; bottom: 28px; text-align: center; font-size: .62rem; letter-spacing: .3em; text-transform: uppercase; color: rgba(209,180,106,.7); }
+@keyframes bootUp { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: none; } }
+html[data-motion="off"] #boot *, html[data-motion="off"] #boot { animation-duration: .01s !important; animation-delay: 0s !important; transition-duration: .01s !important; }
+@media (prefers-reduced-motion: reduce) { #boot *, #boot { animation-duration: .01s !important; animation-delay: 0s !important; } }

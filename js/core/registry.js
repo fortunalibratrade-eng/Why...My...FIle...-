@@ -1,4 +1,4 @@
-/** Sumber tunggal daftar fitur: dipakai router, sidebar, Beranda, dan halaman Fitur. */
+/** Sumber tunggal daftar fitur: dipakai router, menu, Beranda, dan halaman Fitur. */
 const pg = (n) => () => import('../tools/pages.js').then((m) => ({ mount: m[n] }));
 
 export const CATEGORIES = [

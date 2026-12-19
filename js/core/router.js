@@ -23,7 +23,7 @@ export const navigate = (path) => { location.hash = '#' + path; };
 let cleanup = null;
 let seq = 0;
 
-export function start({ root, onRoute }) {
+export function start({ root, onRoute, onLoaded }) {
   async function render() {
     const my = ++seq;
     const path = currentPath();
@@ -45,7 +45,7 @@ export function start({ root, onRoute }) {
       if (my !== seq) return;
       root.innerHTML = '<div class="notice err" role="alert"><span>Halaman gagal dimuat. Muat ulang halaman, lalu coba lagi.</span></div>';
     } finally {
-      if (my === seq) root.removeAttribute('aria-busy');
+      if (my === seq) { root.removeAttribute('aria-busy'); onLoaded?.(path); }
     }
     const main = document.getElementById('main');
     main.scrollTo?.({ top: 0 });
@@ -56,5 +56,5 @@ export function start({ root, onRoute }) {
   }
   render.first = true;
   addEventListener('hashchange', render);
-  render();
+  return render();
 }

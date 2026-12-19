@@ -9,47 +9,55 @@
 <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'wasm-unsafe-eval' https://accounts.google.com; style-src 'self' 'unsafe-inline' https://accounts.google.com; img-src 'self' data: blob:; font-src 'self'; connect-src 'self' blob: https://www.googleapis.com https://accounts.google.com; frame-src https://accounts.google.com; worker-src 'self' blob:; object-src 'none'; base-uri 'self'; form-action 'none'">
 <title>MyFile — File Atelier</title>
 <link rel="icon" href="assets/favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="assets/css/boot.css">
 <link rel="stylesheet" href="assets/css/style.css">
+<noscript><style>#boot{display:none}</style></noscript>
 <script src="js/theme-boot.js"></script>
 </head>
 <body>
+<div id="boot" role="progressbar" aria-label="Memuat MyFile" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0">
+  <div class="boot-in">
+    <svg class="logo-mark boot-mark" viewBox="0 0 64 76" fill="none" aria-hidden="true"><g class="lm-frame" stroke-width="5.5" stroke-linejoin="round"><path pathLength="1" d="M33 5H14a8 8 0 0 0-8 8v50a8 8 0 0 0 8 8h36a8 8 0 0 0 8-8V45"/><path pathLength="1" class="lm-m" d="M17 62V38l10.5 11L38 38v24"/></g><path class="lm-fold" d="M38 4l20 20H44a6 6 0 0 1-6-6z"/><path pathLength="1" class="lm-f" d="M45 61V34.5h9M45 47h7" stroke-width="5.5" stroke-linejoin="round"/></svg>
+    <div class="boot-word">My<i>File</i></div>
+    <div class="boot-sub">File Atelier</div>
+    <div class="boot-bar"><i id="bootFill"></i></div>
+    <div class="boot-meta"><span id="bootMsg" aria-live="polite">Menyiapkan…</span><b id="bootPct">0%</b></div>
+  </div>
+  <div class="boot-by">by Al-Haza Production</div>
+</div>
 <a class="skip-link" href="#main">Lompat ke konten</a>
 <div class="bg-layer" aria-hidden="true"></div>
 <div class="grain" aria-hidden="true"></div>
 <div class="scrim" id="scrim"></div>
+<div class="route-bar" id="routeBar" aria-hidden="true"><i></i></div>
 
-<div class="app">
-  <aside class="sidebar" id="sidebar" aria-label="Navigasi utama">
-    <div class="brand">
-      <a href="#/" class="brand-mark" aria-label="MyFile — Beranda"><span class="b1">My</span><span class="b2">File</span></a>
-      <div class="brand-sub">File Atelier</div>
+<header class="topbar" id="topbar">
+  <div class="topbar-in">
+    <button class="brand-btn" id="brandBtn" type="button" aria-expanded="false" aria-controls="menuPanel" aria-haspopup="true" aria-label="Menu MyFile">
+      <span class="brand-logo" id="brandLogo"></span>
+      <span class="brand-text"><span class="brand-word">My<i>File</i></span><span class="brand-sub">File Atelier</span></span>
+      <span class="brand-chev" id="brandChev" aria-hidden="true"></span>
+    </button>
+    <div class="crumb" aria-live="polite">
+      <span class="crumb-num" id="crumbNum" aria-hidden="true">01</span>
+      <div class="topbar-title" id="topbarTitle">Beranda</div>
     </div>
-    <nav class="nav" id="nav" aria-label="Menu"></nav>
-    <div class="sidebar-footer" id="sidebarFooter"></div>
-  </aside>
-
-  <div class="main">
-    <header class="topbar">
-      <button class="icon-btn menu-btn" id="menuBtn" type="button" aria-label="Buka menu" aria-controls="sidebar" aria-expanded="false"></button>
-      <div class="crumb">
-        <span class="crumb-num" id="crumbNum" aria-hidden="true">01</span>
-        <div class="topbar-title" id="topbarTitle">Beranda</div>
-      </div>
-      <div class="search-box" role="search">
-        <span id="searchIco" aria-hidden="true"></span>
-        <label for="searchInput" class="sr-only">Cari file di My Files</label>
-        <input id="searchInput" type="search" placeholder="Cari file…" autocomplete="off">
-        <span class="kbd" aria-hidden="true" id="kbdHint">Ctrl K</span>
-      </div>
-      <button class="icon-btn" id="themeToggle" type="button" aria-label="Ganti tema"></button>
-    </header>
-
-    <main id="main" class="content" tabindex="-1">
-      <div id="view"></div>
-      <noscript><div class="card panel"><h2>JavaScript diperlukan</h2><p class="sub">MyFile memproses file di browser Anda, sehingga membutuhkan JavaScript.</p></div></noscript>
-    </main>
+    <div class="search-box" role="search">
+      <span id="searchIco" aria-hidden="true"></span>
+      <label for="searchInput" class="sr-only">Cari file di My Files</label>
+      <input id="searchInput" type="search" placeholder="Cari file…" autocomplete="off">
+      <span class="kbd" aria-hidden="true" id="kbdHint">Ctrl K</span>
+    </div>
+    <a class="ws-chip" id="wsChip" href="#/files" aria-label="My Files"></a>
+    <button class="icon-btn" id="themeToggle" type="button" aria-label="Ganti tema"></button>
   </div>
-</div>
+  <nav class="menu-panel" id="menuPanel" aria-label="Menu utama" hidden inert></nav>
+</header>
+
+<main id="main" class="content" tabindex="-1">
+  <div id="view"></div>
+  <noscript><div class="card panel"><h2>JavaScript diperlukan</h2><p class="sub">MyFile memproses file di browser Anda, sehingga membutuhkan JavaScript.</p></div></noscript>
+</main>
 
 <div class="toast-region" id="toastRegion" role="status" aria-live="polite" aria-atomic="false"></div>
 

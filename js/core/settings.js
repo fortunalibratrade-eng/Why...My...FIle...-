@@ -9,7 +9,27 @@ export const DEFAULTS = {
   history: true,      // catat riwayat (metadata saja)
   autoUnzip: true,    // ekstrak ZIP saat diimpor
   level: 'ebook',     // level kompres bawaan
+  // --- Penampilan
+  accent: 'gold',     // gold | rose | emerald | sky | violet | mono
+  density: 'comfy',   // comfy | compact
+  fs: 'md',           // sm | md | lg  (ukuran huruf)
+  radius: 'soft',     // sharp | soft | round
+  motion: 'full',     // full | calm | off
+  bg: 'rich',         // rich | plain
+  heading: 'serif',   // serif | sans
 };
+
+/** Pilihan Penampilan: [nilai, label, keterangan]. Satu sumber untuk UI Pengaturan. */
+export const LOOK = {
+  accent: [['gold', 'Champagne'], ['rose', 'Mawar'], ['emerald', 'Zamrud'], ['sky', 'Langit'], ['violet', 'Ungu'], ['mono', 'Monokrom']],
+  density: [['comfy', 'Nyaman', 'Lega, mudah disentuh'], ['compact', 'Ringkas', 'Lebih banyak isi per layar']],
+  fs: [['sm', 'Kecil'], ['md', 'Sedang'], ['lg', 'Besar']],
+  radius: [['sharp', 'Tegas'], ['soft', 'Lembut'], ['round', 'Bulat']],
+  motion: [['full', 'Penuh', 'Semua animasi'], ['calm', 'Tenang', 'Animasi singkat saja'], ['off', 'Mati', 'Tanpa animasi']],
+  bg: [['rich', 'Berlapis', 'Cahaya & tekstur halus'], ['plain', 'Polos', 'Latar rata, paling ringan']],
+  heading: [['serif', 'Serif', 'Editorial, elegan'], ['sans', 'Sans', 'Modern, tegas']],
+};
+const ATTR = ['accent', 'density', 'fs', 'radius', 'motion', 'bg', 'heading'];
 
 function load() {
   try { return { ...DEFAULTS, ...JSON.parse(localStorage.getItem(KEY) || '{}') }; }
@@ -29,6 +49,10 @@ export function resolvedTheme() {
 export function applyTheme() {
   document.documentElement.setAttribute('data-theme', resolvedTheme());
   document.documentElement.classList.toggle('lite', !!settings.lite);
+  for (const k of ATTR) {
+    const v = LOOK[k].some(([x]) => x === settings[k]) ? settings[k] : DEFAULTS[k];
+    document.documentElement.setAttribute('data-' + k, v);
+  }
 }
 
 export function setSetting(key, value) {

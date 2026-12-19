@@ -1,6 +1,7 @@
 import { html, setHtml, raw } from '../core/utils.js';
 import { ico } from '../components/icons.js';
-import { settings, setSetting, resetSettings } from '../core/settings.js';
+import { settings, setSetting, resetSettings, LOOK, DEFAULTS } from '../core/settings.js';
+import { on } from '../core/events.js';
 import * as ws from '../core/workspace.js';
 import { requestPersistent } from '../core/storage.js';
 import { clearHistory } from '../core/history.js';
@@ -10,6 +11,7 @@ import { toast } from '../components/toast.js';
 import { getUserGoogle, getGoogleConfig, setGoogleConfig, clearGoogleConfig } from '../core/google-config.js';
 import { createDrive } from '../core/drive.js';
 
+const SW_COLOR = { gold: '#D1B46A', rose: '#e59cab', emerald: '#72cea0', sky: '#7db8ee', violet: '#b9a0f3', mono: '#F2EFE9' };
 const SW = [
   ['lite', 'Mode hemat efek', 'Matikan blur, tekstur grain, dan animasi. Disarankan untuk perangkat lama atau baterai hemat.'],
   ['confirm', 'Konfirmasi operasi', 'Minta persetujuan sebelum menggabungkan, mengompres, memisahkan, atau mengganti nama.'],
@@ -27,13 +29,40 @@ export function mount(root) {
         <div class="rule"></div>
         <p>Pengaturan tersimpan di browser ini dan tidak dikirim ke mana pun.</p>
       </section>
-      <section class="card settings-card" aria-label="Pengaturan">
-        <div class="setting-row">
-          <div class="setting-info"><h4><label for="themeSel">Tema</label></h4><p>Noir dengan aksen champagne, kertas krem, atau ikuti sistem.</p></div>
-          <select class="input" id="themeSel" style="width:auto">
-            ${[['dark', 'Gelap'], ['light', 'Terang'], ['auto', 'Ikuti sistem']].map(([v, l]) => html`<option value="${v}" ${settings.theme === v ? 'selected' : ''}>${l}</option>`)}
-          </select>
+      <section class="card panel" aria-labelledby="look-h">
+        <div class="overline">Penampilan</div>
+        <h2 id="look-h">Atur tampilan sesuka Anda</h2>
+        <p class="sub">Perubahan langsung terlihat dan tersimpan di browser ini. Menu MyFile muncul saat logo di kiri atas diklik.</p>
+        <div class="look-grid">
+          <div class="look-row">
+            <div><h4 id="lk-theme">Tema</h4><p>Obsidian gelap, alabaster terang, atau ikuti pengaturan perangkat.</p></div>
+            <div class="theme-cards" role="radiogroup" aria-labelledby="lk-theme">
+              ${[['dark', 'Gelap', 'tc-dark'], ['light', 'Terang', 'tc-light'], ['auto', 'Ikuti sistem', 'tc-auto']].map(([v, l, c]) => html`<label class="theme-card"><input type="radio" name="lk-theme" data-look="theme" value="${v}" ${settings.theme === v ? 'checked' : ''}><span><span class="tc-prev ${c}"></span>${l}</span></label>`)}
+            </div>
+          </div>
+          <div class="look-row">
+            <div><h4 id="lk-accent">Warna aksen</h4><p>Dipakai untuk tombol, sorotan, dan logo.</p></div>
+            <div class="look-opts swatches" role="radiogroup" aria-labelledby="lk-accent">
+              ${LOOK.accent.map(([v, l]) => html`<label class="look-opt"><input type="radio" name="lk-accent" data-look="accent" value="${v}" ${settings.accent === v ? 'checked' : ''}><span><i class="sw-dot" style="--sw:${SW_COLOR[v]}"></i>${l}</span></label>`)}
+            </div>
+          </div>
+          ${[['density', 'Kepadatan', 'Seberapa lega jarak antar elemen.'], ['fs', 'Ukuran huruf', 'Memperbesar atau memperkecil seluruh teks.'], ['radius', 'Sudut', 'Ketegasan lengkung kartu dan tombol.'], ['heading', 'Huruf judul', 'Gaya tipografi judul halaman.'], ['motion', 'Animasi', 'Besar kecilnya gerak. “Mati” cocok bila mudah pusing atau perangkat lama.'], ['bg', 'Latar', 'Cahaya & tekstur halus, atau polos.']].map(([k, t, d]) => html`
+          <div class="look-row">
+            <div><h4 id="lk-${k}">${t}</h4><p>${d}</p></div>
+            <div class="look-opts" role="radiogroup" aria-labelledby="lk-${k}">
+              ${LOOK[k].map(([v, l, hint]) => html`<label class="look-opt"><input type="radio" name="lk-${k}" data-look="${k}" value="${v}" ${settings[k] === v ? 'checked' : ''}><span>${l}${hint ? html`<small>${hint}</small>` : ''}</span></label>`)}
+            </div>
+          </div>`)}
         </div>
+        <div class="look-preview" aria-label="Pratinjau">
+          <div><h5>Pratinjau <em>MyFile</em></h5><p>Begini tampilan judul, tombol, dan lencana Anda.</p></div>
+          <span class="badge badge-ok"><span class="dot"></span>Siap</span>
+          <button class="btn btn-primary btn-sm" type="button" tabindex="-1">Tombol utama</button>
+          <button class="btn btn-ghost btn-sm" type="button" tabindex="-1">Sekunder</button>
+        </div>
+        <div class="row mt"><button class="btn btn-ghost btn-sm" type="button" id="lookReset">Kembalikan penampilan bawaan</button></div>
+      </section>
+      <section class="card settings-card mt" aria-label="Pengaturan">
         <div class="setting-row">
           <div class="setting-info"><h4><label for="lvlSel">Tingkat kompresi bawaan</label></h4><p>Dipilih otomatis di fitur Kompres PDF.</p></div>
           <select class="input" id="lvlSel" style="width:auto">
@@ -81,7 +110,7 @@ export function mount(root) {
   }
 
   root.addEventListener('change', (e) => {
-    if (e.target.id === 'themeSel') setSetting('theme', e.target.value);
+    if (e.target.dataset?.look) setSetting(e.target.dataset.look, e.target.value);
     if (e.target.id === 'lvlSel') setSetting('level', e.target.value);
   });
 
@@ -113,6 +142,7 @@ export function mount(root) {
       return;
     }
     if (e.target.closest('#gClear')) { clearGoogleConfig(); draw(); toast('Kunci Google dihapus dari browser ini.'); return; }
+    if (e.target.closest('#lookReset')) { for (const k of [...Object.keys(LOOK), 'theme']) setSetting(k, DEFAULTS[k]); draw(); toast('Penampilan dikembalikan ke bawaan.'); return; }
     if (e.target.closest('#resetSet')) { resetSettings(); draw(); toast('Pengaturan dikembalikan ke bawaan.'); }
     if (e.target.closest('#clrHist')) { clearHistory(); toast('Riwayat dihapus.'); }
     if (e.target.closest('#wipe')) {
@@ -124,5 +154,10 @@ export function mount(root) {
     }
   });
 
+  const off = on('settings', ({ key } = {}) => {
+    if (key !== 'theme') return;
+    root.querySelectorAll('[data-look="theme"]').forEach((r) => { r.checked = r.value === settings.theme; });
+  });
   draw();
+  return off;
 }
