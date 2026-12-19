@@ -18,6 +18,16 @@ import { logHistory } from '../core/history.js';
 import { sizeWarning, errMsg } from './common.js';
 
 const KINDS = { pdf: ['pdf'], img: ['img'] };
+const extOf = (n) => (/\.([a-z0-9]+)$/i.exec(n)?.[1] || '').toLowerCase();
+
+/** Nama hasil konversi: "<nama><ext>", unik terhadap My Files dan nama lain yang sedang dibuat. */
+export function namaBaru(nama, ext, dipakai = new Set(), tambah = '') {
+  const { stem } = splitExt(nama);
+  const ada = new Set([...files.map((f) => f.name), ...dipakai].map((x) => x.toLowerCase()));
+  const n = namaUnik(`${stem}${tambah}${ext}`, ada);
+  dipakai.add(n);
+  return n;
+}
 
 /** Nama hasil: "<nama>_<sufiks><ext>", unik terhadap My Files dan nama lain yang sedang dibuat. */
 export function namaHasil(nama, sufiks, ext = '.pdf', dipakai = new Set()) {
@@ -31,6 +41,7 @@ export function namaHasil(nama, sufiks, ext = '.pdf', dipakai = new Set()) {
 export function mountTool(root, spec) {
   const kinds = KINDS[spec.accept] || ['pdf'];
   const multi = !!spec.multi;
+  const pickTitleDefault = spec.exts ? 'Pilih file' : null;
   let order = [];                 // id urut
   const checked = new Set();
   let pages = null;
@@ -46,7 +57,7 @@ export function mountTool(root, spec) {
     </section>
     <section class="card panel" aria-labelledby="k1">
       <div class="step-head"><span class="step-num">LANGKAH 01</span></div>
-      <h2 id="k1">${spec.pickTitle || (multi ? `Pilih ${spec.accept === 'img' ? 'gambar' : 'PDF'}` : 'Pilih PDF')}</h2>
+      <h2 id="k1">${spec.pickTitle || pickTitleDefault || (multi ? `Pilih ${spec.accept === 'img' ? 'gambar' : 'PDF'}` : 'Pilih PDF')}</h2>
       <div class="mt" id="kPick"></div>
       <div id="kAdd" class="mt"></div>
     </section>
@@ -65,7 +76,8 @@ export function mountTool(root, spec) {
   const $ = (s) => root.querySelector(s);
   const prog = createProgress($('#kProg'));
   const byId = (id) => files.find((f) => f.id === id);
-  const cands = () => files.filter((f) => kinds.includes(f.kind));
+  const exts = spec.exts ? new Set(spec.exts) : null;
+  const cands = () => files.filter((f) => (exts ? exts.has(extOf(f.name)) : kinds.includes(f.kind)));
   const items = () => order.filter((id) => checked.has(id)).map(byId).filter(Boolean);
 
   if (spec.options) setHtml($('#kOpts'), spec.options());
@@ -117,14 +129,14 @@ export function mountTool(root, spec) {
               <button type="button" data-up="${i}" aria-label="Naikkan ${f.name}" ${i === 0 ? 'disabled' : ''}>${ico('up', { size: 14 })}</button>
               <button type="button" data-down="${i}" aria-label="Turunkan ${f.name}" ${i === list.length - 1 ? 'disabled' : ''}>${ico('down', { size: 14 })}</button></span>` : ''}
           </div>`)}
-      </div>` : html`<div class="notice warn">${ico('alert')}<span>Belum ada ${kinds.map((k) => KIND_LABEL[k]).join('/')} di My Files. Tambahkan lewat area di bawah, atau menu <b>Impor</b>.</span></div>`);
+      </div>` : html`<div class="notice warn">${ico('alert')}<span>Belum ada ${exts ? 'file yang didukung' : kinds.map((k) => KIND_LABEL[k]).join('/')} di My Files. Tambahkan lewat area di bawah, atau menu <b>Impor</b>.</span></div>`);
   }
 
   function refresh() { drawPick(); updateInfo(); }
 
   mountDropzone($('#kAdd'), {
-    title: `Tambah ${kinds.map((k) => KIND_LABEL[k]).join('/')} dari perangkat`, hint: 'jatuhkan di sini atau klik untuk memilih',
-    accept: spec.accept === 'img' ? 'image/*' : '.pdf,application/pdf',
+    title: exts ? 'Tambah file dari perangkat' : `Tambah ${kinds.map((k) => KIND_LABEL[k]).join('/')} dari perangkat`, hint: 'jatuhkan di sini atau klik untuk memilih',
+    accept: exts ? [...exts].map((e) => '.' + e).join(',') : spec.accept === 'img' ? 'image/*' : '.pdf,application/pdf',
     onItems: (it, ignored) => ingest(it, { ignored }),
   });
 

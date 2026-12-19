@@ -1,8 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { createRequire } from 'node:module';
-const require = createRequire(import.meta.url);
-globalThis.PDFLib = require('/opt/npm-tools/node_modules/pdf-lib');
+import { PDFLib } from './_libs.js';
+globalThis.PDFLib = PDFLib;
 const { PDFDocument } = globalThis.PDFLib;
 const ops = await import('../js/core/pdf-ops.js');
 

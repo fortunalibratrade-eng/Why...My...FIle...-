@@ -6,7 +6,22 @@ Toolbox PDF yang berjalan **sepenuhnya di browser**. Statis (HTML + CSS + JavaSc
 
 **Alur utama:** tempel link folder Google Drive → MyFile menampilkan semua isinya (struktur folder, jenis, ukuran) → *Unduh ZIP* (struktur folder dipertahankan), *Ambil ke My Files*, atau langsung pakai fitur.
 
-**17 fitur** (semua lokal di browser): Gabungkan, Pisahkan, Hapus halaman, Organisir halaman (miniatur, putar/hapus/geser) · Kompres, Perbaiki · Gambar→PDF · PDF→gambar (JPG/PNG), PDF→teks · Putar, Nomor halaman, Watermark teks, Potong halaman, Tanda tangan & stempel gambar, Metadata · Rapikan nama + cek nomor (port `rapikan_pdf.py`), Alat gambar (format/ukuran/kualitas/putar).
+**21 fitur** dalam 10 kelompok (semua lokal di browser):
+
+| Kelompok | Fitur |
+|---|---|
+| Convert ke PDF | Semua file → PDF (gambar, teks, CSV, JSON, HTML, docx/xlsx/pptx, odt/ods/odp), Gambar → PDF |
+| Convert ke Word | Semua file (PDF, gambar, teks, tabel, Excel, PowerPoint, ODF) → .docx / .odt / .rtf |
+| Convert ke Excel / Spreadsheet | CSV, JSON, HTML/Word (tabel), PDF, ODS/XLSX → .xlsx / .ods / .csv |
+| Convert ke PowerPoint | PDF, gambar, teks, Word, Excel, CSV → .pptx / .odp |
+| Dari PDF | PDF → gambar (JPG/PNG), PDF → teks |
+| Atur PDF | Gabungkan, Pisahkan, Hapus halaman, Organisir halaman (miniatur) |
+| Optimalkan | Kompres, Perbaiki |
+| Edit PDF | Putar, Nomor halaman, Watermark, Potong, Tanda tangan & stempel, Metadata |
+| Gambar | Alat gambar (format, ukuran, kualitas, putar) |
+| **Fitur Spesial 🔒** | Rapikan nama + cek nomor (port `rapikan_pdf.py`) — terkunci; kunci diatur di `js/core/lock.js` (hash SHA-256). Ini pagar tampilan pada situs statis, **bukan** keamanan data. |
+
+**Jujur soal konversi Office:** file Word/Excel/PowerPoint/ODF dibuat ulang dari *isi* (teks, judul, tabel, gambar); tata letak, font, dan gaya asli tidak ikut. Format lama .doc/.xls/.ppt tidak didukung (pakai .docx/.xlsx/.pptx/.rtf). PDF scan → Word menjadi gambar (tanpa OCR). PDF → PowerPoint = satu slide gambar per halaman. Hasil diuji terbuka di LibreOffice, python-docx, openpyxl, dan python-pptx; belum diuji di Microsoft Office sungguhan.
 
 ## Mengaktifkan impor Google Drive (wajib sekali, oleh pemilik situs)
 
@@ -60,7 +75,7 @@ CSP di `index.html` hanya mengizinkan koneksi ke situs sendiri **dan** `googleap
 
 ## Keterbatasan (jujur)
 
-- **Tidak ada di browser murni** (sengaja tidak dipalsukan): OCR, Word/Excel/PowerPoint ↔ PDF, kunci/buka kata sandi PDF, redaksi permanen.
+- **Tidak ada di browser murni** (sengaja tidak dipalsukan): OCR, konversi Office yang meniru tata letak, kunci/buka kata sandi PDF, redaksi permanen.
 - Watermark/nomor halaman: hanya huruf Latin (font standar PDF).
 - Tanda tangan di sini = menempel gambar, bukan tanda tangan digital bersertifikat.
 - ZIP disusun di RAM: folder >±500 MB berisiko gagal di perangkat kecil (ada peringatan).

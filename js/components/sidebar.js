@@ -4,7 +4,7 @@ import { files, totalSize } from '../core/workspace.js';
 import { settings } from '../core/settings.js';
 import { storageEstimate } from '../core/storage.js';
 import { on } from '../core/events.js';
-import { TOOLS } from '../core/registry.js';
+import { TOOLS, CATEGORIES } from '../core/registry.js';
 
 const NAV = [
   { label: 'Menu' },
@@ -12,7 +12,7 @@ const NAV = [
   { path: '/files', text: 'My Files', icon: 'files', count: true },
   { path: '/import', text: 'Impor', icon: 'import' },
   { path: '/tools', text: 'Fitur', icon: 'grid', children: [
-    ...TOOLS.map((t) => ({ path: t.path, num: t.num, text: t.title })),
+    ...TOOLS.map((t) => ({ path: t.path, num: t.num, text: t.title, cat: t.cat, locked: t.locked })),
   ] },
   { path: '/history', text: 'Riwayat', icon: 'history' },
   { label: 'Sistem' },
@@ -34,8 +34,8 @@ function renderNav(nav) {
         <a class="nav-item" href="#${n.path}" ${cur(n.path) ? raw('aria-current="page"') : ''}>${ico(n.icon, { cls: 'nav-ico' })}${n.text}${n.count ? html`<span class="nav-count" data-count>${files.length || ''}</span>` : ''}</a>
         ${n.children ? html`<button class="nav-chev-btn" type="button" data-toggle aria-expanded="${open}" aria-controls="subnav-tools" aria-label="Tampilkan atau sembunyikan sub-menu Fitur">${ico('chevron', { size: 14 })}</button>` : ''}
       </div>
-      ${n.children ? html`<div class="subnav ${open ? 'open' : ''}" id="subnav-tools">${n.children.map((c) =>
-        html`<a class="nav-item" href="#${c.path}" ${cur(c.path) ? raw('aria-current="page"') : ''}><span class="subnum">${c.num}</span>${c.text}</a>`)}</div>` : ''}`;
+      ${n.children ? html`<div class="subnav ${open ? 'open' : ''}" id="subnav-tools">${n.children.map((c, i) =>
+        html`${i === 0 || n.children[i - 1].cat !== c.cat ? html`<div class="subgroup">${CATEGORIES.find((k) => k[0] === c.cat)?.[1] || ''}</div>` : ''}<a class="nav-item" href="#${c.path}" ${cur(c.path) ? raw('aria-current="page"') : ''}><span class="subnum">${c.locked ? ico('lock', { size: 11 }) : c.num}</span>${c.text}</a>`)}</div>` : ''}`;
   })}`);
 }
 

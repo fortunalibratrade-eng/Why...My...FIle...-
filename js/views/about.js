@@ -1,6 +1,6 @@
 import { html, setHtml } from '../core/utils.js';
 
-export const VERSION = '1.1.0';
+export const VERSION = '1.2.0';
 export const BUILD = '2026.11';
 
 export function mount(root) {
