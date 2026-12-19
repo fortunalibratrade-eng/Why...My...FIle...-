@@ -38,6 +38,7 @@ export const TOOLS = [
   { id: 'sign', cat: 'edit', icon: 'rename', title: 'Tanda tangan & stempel', desc: 'Tempel gambar tanda tangan atau stempel ke halaman PDF.', load: pg('mountSign') },
   { id: 'meta', cat: 'edit', icon: 'info', title: 'Metadata PDF', desc: 'Lihat, ubah, atau bersihkan judul, penulis, dan kata kunci.', load: pg('mountMeta') },
   { id: 'imgtools', cat: 'file', icon: 'compress', title: 'Alat gambar', desc: 'Ubah format, perkecil, kompres, dan putar gambar.', load: pg('mountImgTools') },
+  { id: 'pipeline', cat: 'spesial', locked: true, icon: 'merge', title: 'Alur kerja berantai', desc: 'Jalankan beberapa langkah sekaligus: rapikan nama → ke PDF → gabung → kompres, dan lainnya.', load: gate('Alur kerja berantai', () => import('../tools/pipeline.js').then((m) => ({ mount: m.mountPipeline }))) },
   { id: 'rename', cat: 'spesial', locked: true, icon: 'lock', title: 'Rapikan nama + cek nomor', desc: 'Normalkan nama PDF (nomor 3 digit, spasi jadi “_”) dan tandai nomor hilang atau ganda.', load: gate('Rapikan nama + cek nomor', () => import('../tools/rename.js')) },
 ].map((t, i) => ({ ...t, path: `/tools/${t.id}`, num: String(i + 1).padStart(2, '0') }));
 

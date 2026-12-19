@@ -475,3 +475,12 @@ code { font-family: var(--font-mono); font-size: .82em; background: var(--surfac
 .feat-card.compact { padding: 18px 20px; }
 [hidden]{display:none!important}
 .subgroup{padding:10px 14px 4px;font-size:.62rem;letter-spacing:.14em;text-transform:uppercase;color:var(--text-3);font-weight:700}.subnum svg{vertical-align:-1px}
+
+/* ============ ALUR KERJA BERANTAI ============ */
+.pipe-list { list-style: none; padding: 0; display: grid; gap: 10px; }
+.pipe-step { display: flex; gap: 14px; align-items: flex-start; padding: 12px 14px; border: 1px solid var(--border); border-radius: 10px; background: var(--surface); }
+.pipe-n { width: 26px; height: 26px; flex-shrink: 0; display: grid; place-items: center; border-radius: 50%; background: var(--surface-3); color: var(--gold-bright); font-family: var(--font-mono); font-size: .78rem; font-weight: 700; }
+.pipe-body { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 3px; }
+.pipe-field { margin-top: 8px; }
+.pipe-field label { display: inline-flex; align-items: center; gap: 8px; font-size: .8rem; color: var(--text-2); }
+.pipe-field .input { padding: 6px 10px; }

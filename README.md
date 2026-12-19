@@ -6,7 +6,7 @@ Toolbox PDF yang berjalan **sepenuhnya di browser**. Statis (HTML + CSS + JavaSc
 
 **Alur utama:** tempel link folder Google Drive → MyFile menampilkan semua isinya (struktur folder, jenis, ukuran) → *Unduh ZIP* (struktur folder dipertahankan), *Ambil ke My Files*, atau langsung pakai fitur.
 
-**21 fitur** dalam 10 kelompok (semua lokal di browser):
+**22 fitur** dalam 10 kelompok (semua lokal di browser):
 
 | Kelompok | Fitur |
 |---|---|
@@ -19,7 +19,7 @@ Toolbox PDF yang berjalan **sepenuhnya di browser**. Statis (HTML + CSS + JavaSc
 | Optimalkan | Kompres, Perbaiki |
 | Edit PDF | Putar, Nomor halaman, Watermark, Potong, Tanda tangan & stempel, Metadata |
 | Gambar | Alat gambar (format, ukuran, kualitas, putar) |
-| **Fitur Spesial 🔒** | Rapikan nama + cek nomor (port `rapikan_pdf.py`) — terkunci; kunci diatur di `js/core/lock.js` (hash SHA-256). Ini pagar tampilan pada situs statis, **bukan** keamanan data. |
+| **Fitur Spesial 🔒** | **Alur kerja berantai** (susun beberapa langkah lalu jalankan sekaligus: rapikan nama → ke PDF → gabung → kompres → nomor halaman → watermark → putar → bersihkan metadata) dan Rapikan nama + cek nomor (port `rapikan_pdf.py`) — terkunci; kunci diatur di `js/core/lock.js` (hash SHA-256). Ini pagar tampilan pada situs statis, **bukan** keamanan data. |
 
 **Jujur soal konversi Office:** file Word/Excel/PowerPoint/ODF dibuat ulang dari *isi* (teks, judul, tabel, gambar); tata letak, font, dan gaya asli tidak ikut. Format lama .doc/.xls/.ppt tidak didukung (pakai .docx/.xlsx/.pptx/.rtf). PDF scan → Word menjadi gambar (tanpa OCR). PDF → PowerPoint = satu slide gambar per halaman. Hasil diuji terbuka di LibreOffice, python-docx, openpyxl, dan python-pptx; belum diuji di Microsoft Office sungguhan.
 
