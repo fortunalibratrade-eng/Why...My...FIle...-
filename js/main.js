@@ -19,7 +19,6 @@ const boot = {
   kick() { if (!this.raf) { this.last = performance.now(); this.raf = requestAnimationFrame((t) => this.tick(t)); } },
   tick(t) {
     this.raf = 0;
-    if (!document.documentElement.classList.contains('intro-done')) { window.__introP.then(() => this.kick()); return; }
     const dt = Math.min(64, t - this.last); this.last = t;
     this.shown = quick() ? this.real : Math.min(this.real, this.shown + dt * 0.042);
     this.paint();
@@ -39,15 +38,15 @@ const boot = {
   },
   async finish() {
     this.set(100, 'Siap');
-    await window.__introP;
     await new Promise((r) => { this.reached = r; this.kick(); if (this.shown >= 100) r(); });
-    const since = performance.now() - (window.__introEnd || t0);
-    await new Promise((r) => setTimeout(r, quick() ? 0 : Math.max(0, 2000 - since) + 250));
+    await new Promise((r) => setTimeout(r, quick() ? 0 : 350));
     window.__myfileReady = true;
+    if (!this.bad) await window.__reveal(); // animasi AL-HAZA tampil SETELAH loading selesai
+    else document.documentElement.classList.add('intro-done');
     this.el?.classList.add('done');
-    setTimeout(() => this.el?.remove(), 700);
+    setTimeout(() => this.el?.remove(), 900);
   },
-  fail(text) { this.el?.classList.add('failed'); if (this.msg) this.msg.textContent = text; },
+  fail(text) { this.bad = true; this.el?.classList.add('failed'); if (this.msg) this.msg.textContent = text; },
 };
 
 async function main() {

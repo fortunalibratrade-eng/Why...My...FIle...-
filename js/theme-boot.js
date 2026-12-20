@@ -15,6 +15,7 @@
     var seen = false; try { seen = sessionStorage.getItem('myfile.introSeen') === '1'; } catch (e2) { /* abaikan */ }
     if (mode !== 'off' && !calm && !(mode === 'session' && seen)) d.classList.add('intro-on');
   } catch (e) { /* storage diblokir: pakai default */ }
+  // Urutan baru: loading dulu → setelah 100% baru animasi AL-HAZA (window.__reveal dipanggil dari main.js).
   window.__introP = new Promise(function (res) { window.__introRes = res; });
   function endIntro() {
     if (d.classList.contains('intro-done')) return;
@@ -23,11 +24,13 @@
     window.__introEnd = performance.now();
     window.__introRes();
   }
-  if (d.classList.contains('intro-on')) {
-    setTimeout(endIntro, 4300);
-    addEventListener('pointerdown', endIntro, { once: true });
-    addEventListener('keydown', endIntro, { once: true });
-  } else { d.classList.add('intro-done'); window.__introEnd = performance.now(); window.__introRes(); }
+  window.__reveal = function () {
+    if (!d.classList.contains('intro-on')) { endIntro(); return window.__introP; }
+    d.classList.add('reveal-on');
+    setTimeout(endIntro, 7000);
+    setTimeout(function () { addEventListener('pointerdown', endIntro, { once: true }); addEventListener('keydown', endIntro, { once: true }); }, 500);
+    return window.__introP;
+  };
   // Jaring pengaman: jika aplikasi tak kunjung siap (skrip gagal dimuat), beri tahu alasannya.
   setTimeout(function () {
     if (window.__myfileReady) return;

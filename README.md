@@ -2,11 +2,11 @@
 
 Toolbox PDF yang berjalan **sepenuhnya di browser**. Statis (HTML + CSS + JavaScript ES modules), tanpa build step, tanpa server, tanpa akun — siap di-host di **GitHub Pages**.
 
-## Tampilan (v1.5)
+## Tampilan (v1.6)
 
 - **Logo** dari lembar desain pemilik (dokumen + M + F), palet Obsidian `#0D0C0A` · Champagne `#D1B46A` · Alabaster `#F2EFE9`; ikon di `assets/favicon.svg`.
-- **Animasi pembuka** "AL-HAZA Production · by Zainal Parhan" (huruf muncul bergelombang dengan kilau emas, garis berlian, kata PRODUCTION, tanda tangan *by Zainal Parhan*, partikel & sorot cahaya). Ketuk/tekan tombol apa saja untuk melewati. Pengaturan → Penampilan → *Animasi pembuka*: Selalu / Sekali per sesi / Mati; otomatis dilewati bila animasi dimatikan atau perangkat meminta gerak dikurangi.
-- **Layar pembuka** dengan cincin + bilah progres dan 6 penanda langkah (Pengaturan, Pustaka, Mesin, Menu, File, Halaman); progres *nyata*: bilah maju hanya setelah pengaturan, pustaka PDF/ZIP, modul inti, menu, workspace tersimpan, dan halaman pertama benar-benar termuat. Jika semua sangat cepat, layar tetap tampil ±1,5 dtk agar animasi logo selesai (0 dtk bila animasi dimatikan).
+- **Animasi AL-HAZA (setelah loading selesai):** logo dipotong dari desain pemilik menjadi huruf transparan (`assets/brand/`): A-L-◆-H-A-Z-A menggelembung satu per satu dengan pantulan dan cahaya emas, garis berlian tergambar, PRODUCTION terbuka dari tengah, lalu *by Zainal Parhan* muncul dengan efek glitch/error (RGB-split + scanline) sebelum stabil, ditutup kilau, sapuan cahaya, dan berkas sinar diagonal. Ketuk/tekan tombol apa saja untuk melewati. Pengaturan → Penampilan → *Animasi pembuka*: Selalu / Sekali per sesi / Mati; otomatis dilewati bila animasi dimatikan atau perangkat meminta gerak dikurangi.
+- **Layar pembuka** dengan cincin + bilah progres dan 6 penanda langkah (Pengaturan, Pustaka, Mesin, Menu, File, Halaman); progres *nyata*: bilah maju hanya setelah pengaturan, pustaka PDF/ZIP, modul inti, menu, workspace tersimpan, dan halaman pertama benar-benar termuat. Layar loading tampil lebih dulu; begitu 100%, animasi AL-HAZA diputar, lalu aplikasi terbuka.
 - **Menu tersembunyi:** klik logo **MyFile** di kiri atas → panel turun dari logo (Esc / klik di luar / pilih item untuk menutup; navigasi panah & Tab terjebak di dalam panel; fokus kembali ke logo). Isinya navigasi + 22 fitur per kelompok.
 - **Pengaturan → Penampilan:** tema (gelap/terang/sistem), 6 warna aksen, kepadatan, ukuran huruf, sudut, huruf judul, animasi (penuh/tenang/mati), latar. Tersimpan di browser dan dipasang sebelum halaman tergambar (tanpa kilatan).
 - **Pratinjau sebelum eksekusi:** di setiap fitur ada panel *Sebelum | Sesudah* — operasi yang sama dijalankan pada file pertama (tanpa menyimpan apa pun) dan halaman hasilnya ditampilkan, dengan navigasi halaman. Otomatis untuk file kecil; file besar / proses berat memakai tombol *Perbarui pratinjau*.
