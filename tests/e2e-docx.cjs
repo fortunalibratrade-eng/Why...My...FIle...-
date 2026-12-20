@@ -1,0 +1,16 @@
+const {chromium}=require('/opt/npm-tools/node_modules/playwright');const U='http://localhost:8765/';
+const fs=require('fs');let pass=0,fail=0;const ok=(c,m)=>{c?pass++:fail++;console.log(c?'ok  ':'FAIL',m)};
+(async()=>{const b=await chromium.launch();const errs=[];const ctx=await b.newContext({viewport:{width:1360,height:900},acceptDownloads:true});await ctx.addInitScript(()=>{try{localStorage.setItem('myfile.settings',JSON.stringify({intro:'off'}))}catch(e){}});const p=await ctx.newPage();
+p.on('console',m=>m.type()==='error'&&errs.push(m.text()));p.on('pageerror',e=>errs.push('PE '+e.message));
+await p.goto(U+'#/import');await p.waitForSelector('#boot',{state:'detached'});
+const [fc]=await Promise.all([p.waitForEvent('filechooser'),p.click('.dropzone')]);await fc.setFiles(__dirname+'/samples/proposal.docx');await p.waitForTimeout(800);
+await p.goto(U+'#/tools/to-pdf');await p.waitForSelector('#kPv');await p.waitForTimeout(500);
+await p.locator('input[name=kpick]').first().check().catch(async()=>{await p.click('text=Pilih manual');await p.click('[data-all="1"]')});
+await p.waitForSelector('.pv-after img',{timeout:30000});await p.waitForTimeout(800);
+ok(await p.locator('.pv-side img').count()===2,'Word: Sebelum & Sesudah sama-sama tampil sebagai gambar halaman');
+const nav=await p.locator('.pv-after .pv-nav').innerText();ok(nav.includes('/ 19'),'hasil 19 halaman: '+nav.replace(/\n/g,' '));
+ok((await p.locator('.pv-side').first().innerText()).includes('tampilan setia'),'Sebelum berlabel tampilan setia');
+await p.locator('.pv').scrollIntoViewIfNeeded();await p.locator('.pv').screenshot({path:'docx_pv.png'});
+await p.click('#kRun');await p.click('[data-r="1"]');await p.waitForSelector('[data-dl="0"]',{timeout:60000});const [dl]=await Promise.all([p.waitForEvent('download',{timeout:30000}),p.click('[data-dl="0"]')]);
+const path=await dl.path();const buf=fs.readFileSync(path);ok(buf.slice(0,4).toString()==='%PDF'&&dl.suggestedFilename().endsWith('.pdf'),'unduh PDF: '+dl.suggestedFilename());
+console.log(pass,'lulus',fail,'gagal','errors:',errs);await b.close();process.exit(fail?1:0)})()

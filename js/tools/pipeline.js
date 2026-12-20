@@ -5,7 +5,7 @@
 import { html, raw, esc, setHtml, formatBytes } from '../core/utils.js';
 import { ico } from '../components/icons.js';
 import { mountTool } from './kit.js';
-import { SEMUA, keBlok } from '../core/convert.js';
+import { SEMUA, keBerkasPdf } from '../core/convert.js';
 import * as O from '../core/office.js';
 import * as P from '../core/pdf-ops.js';
 import { kompresGambar, PRESET_KOMPRES } from '../core/pdf-render.js';
@@ -110,9 +110,7 @@ export function mountPipeline(root) {
             cek(); prog(i, docs.length);
             const d = docs[i];
             if (isPdf(d.name)) { out.push(d); continue; }
-            const { blok } = await keBlok(new File([d.data], d.name, { type: d.mime }), { signal });
-            if (!blok.length) throw new P.PdfError(`"${d.name}" tidak berisi konten.`);
-            const r = await O.blokKePdf(blok);
+            let r; try { r = await keBerkasPdf(new File([d.data], d.name, { type: d.mime }), { signal }); } catch (e) { if (e instanceof O.OfficeError) throw new P.PdfError(e.message); throw e; }
             const nama = namaUnik(`${splitExt(d.name).stem}.pdf`, used); used.add(nama.toLowerCase());
             out.push({ name: nama, data: r.bytes, mime: 'application/pdf' });
           }

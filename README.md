@@ -32,7 +32,9 @@ Toolbox PDF yang berjalan **sepenuhnya di browser**. Statis (HTML + CSS + JavaSc
 | Gambar | Alat gambar (format, ukuran, kualitas, putar) |
 | **Fitur Spesial 🔒** | **Alur kerja berantai** (susun beberapa langkah lalu jalankan sekaligus: rapikan nama → ke PDF → gabung → kompres → nomor halaman → watermark → putar → bersihkan metadata) dan Rapikan nama + cek nomor (port `rapikan_pdf.py`) — terkunci; kunci diatur di `js/core/lock.js` (hash SHA-256). Ini pagar tampilan pada situs statis, **bukan** keamanan data. |
 
-**Jujur soal konversi Office:** file Word/Excel/PowerPoint/ODF dibuat ulang dari *isi* (teks, judul, tabel, gambar); tata letak, font, dan gaya asli tidak ikut. Format lama .doc/.xls/.ppt tidak didukung (pakai .docx/.xlsx/.pptx/.rtf). PDF scan → Word menjadi gambar (tanpa OCR). PDF → PowerPoint = satu slide gambar per halaman. Hasil diuji terbuka di LibreOffice, python-docx, openpyxl, dan python-pptx; belum diuji di Microsoft Office sungguhan.
+**Word → PDF (v1.6):** file `.docx` kini dikonversi dengan mesin tata letak sendiri (`js/core/docx-pdf.js`) yang membaca gaya, penomoran, tabel, gambar, margin, header/footer & nomor halaman. Pada contoh nyata (proposal 19 halaman, Times New Roman, spasi 1,5, rata kiri-kanan, logo) hasilnya 19 halaman dengan posisi baris sangat dekat dengan render LibreOffice. Batas jujur: hanya font standar PDF (Times/Helvetica/Courier; font lain dipetakan ke yang terdekat sehingga pemenggalan baris bisa sedikit berbeda), tanpa aksara non-Latin, kotak teks/bentuk/rumus/catatan kaki tidak digambar. Bila `.docx` gagal dibaca, otomatis jatuh ke mode isi-saja dengan catatan. **Pratinjau** kini menampilkan halaman asli Word di sisi "Sebelum" (dan Excel/PowerPoint/teks sebagai tampilan isi).
+
+**Jujur soal konversi Office lainnya:** file Word/Excel/PowerPoint/ODF (selain Word → PDF) dibuat ulang dari *isi* (teks, judul, tabel, gambar); tata letak, font, dan gaya asli tidak ikut. Format lama .doc/.xls/.ppt tidak didukung (pakai .docx/.xlsx/.pptx/.rtf). PDF scan → Word menjadi gambar (tanpa OCR). PDF → PowerPoint = satu slide gambar per halaman. Hasil diuji terbuka di LibreOffice, python-docx, openpyxl, dan python-pptx; belum diuji di Microsoft Office sungguhan.
 
 ## Mengaktifkan impor Google Drive (wajib sekali, oleh pemilik situs)
 
@@ -86,7 +88,7 @@ CSP di `index.html` hanya mengizinkan koneksi ke situs sendiri **dan** `googleap
 
 ## Keterbatasan (jujur)
 
-- **Tidak ada di browser murni** (sengaja tidak dipalsukan): OCR, konversi Office yang meniru tata letak, kunci/buka kata sandi PDF, redaksi permanen.
+- **Tidak ada di browser murni** (sengaja tidak dipalsukan): OCR, konversi Office→Word/Excel/PPT yang meniru tata letak, kunci/buka kata sandi PDF, redaksi permanen.
 - Watermark/nomor halaman: hanya huruf Latin (font standar PDF).
 - Tanda tangan di sini = menempel gambar, bukan tanda tangan digital bersertifikat.
 - ZIP disusun di RAM: folder >±500 MB berisiko gagal di perangkat kecil (ada peringatan).

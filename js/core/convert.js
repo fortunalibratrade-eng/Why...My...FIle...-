@@ -190,3 +190,34 @@ export async function keSlide(file, { signal, onProgress } = {}) {
   if (!slides.length) throw new O.OfficeError(`"${file.name}" tidak berisi konten yang bisa dijadikan slide.`);
   return { slides, catatan: [...catatan, ...c2] };
 }
+
+/** decode gambar non-PNG/JPEG (gif, webp, bmp…) → PNG, hanya di browser. */
+async function keRasterPng(bytes) {
+  if (typeof createImageBitmap !== 'function' || typeof document === 'undefined') return null;
+  const bm = await createImageBitmap(new Blob([bytes]));
+  const c = document.createElement('canvas'); c.width = bm.width; c.height = bm.height;
+  c.getContext('2d').drawImage(bm, 0, 0); bm.close?.();
+  const b = await new Promise((r) => c.toBlob(r, 'image/png'));
+  return new Uint8Array(await b.arrayBuffer());
+}
+
+/** Satu file apa pun → PDF. .docx memakai mesin tata letak setia (font, rata teks, spasi, gambar, tabel, margin). */
+export async function keBerkasPdf(file, { signal, onProgress } = {}) {
+  if (extOf(file.name) === 'docx') {
+    try {
+      const { docxKePdf } = await import('./docx-pdf.js');
+      const r = await docxKePdf(await bytes(file), { signal, onProgress, decodeImage: keRasterPng });
+      return { bytes: r.bytes, halaman: r.halaman, diganti: r.diganti, catatan: r.catatan.filter((c) => !/karakter non-Latin/.test(c)), setia: true };
+    } catch (e) {
+      if (e?.name === 'AbortError') throw e;
+      const { blok } = await keBlok(file, { signal, onProgress });
+      if (!blok.length) throw e;
+      const r = await O.blokKePdf(blok);
+      return { bytes: r.bytes, halaman: r.halaman, diganti: r.diganti, catatan: ['Tata letak asli tidak bisa dibaca (' + (e.message || 'error') + '); hanya isi teks yang dipindahkan.'], setia: false };
+    }
+  }
+  const { blok, catatan } = await keBlok(file, { signal, onProgress });
+  if (!blok.length) throw new O.OfficeError(`"${file.name}" tidak berisi konten.`);
+  const r = await O.blokKePdf(blok);
+  return { bytes: r.bytes, halaman: r.halaman, diganti: r.diganti, catatan, setia: false };
+}

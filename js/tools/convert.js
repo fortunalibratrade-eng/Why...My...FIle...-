@@ -2,7 +2,7 @@
 import { html } from '../core/utils.js';
 import { mountTool, namaBaru } from './kit.js';
 import * as O from '../core/office.js';
-import { EXT, SEMUA, keBlok, keTabel, keSlide } from '../core/convert.js';
+import { EXT, SEMUA, keBlok, keBerkasPdf, keTabel, keSlide } from '../core/convert.js';
 import { PdfError } from '../core/pdf-ops.js';
 
 const MIME = {
@@ -17,22 +17,25 @@ const info = (c) => (c.length ? c.join(' ') : undefined);
 
 export const mountToPdf = (root) => mountTool(root, {
   overline: 'Convert ke PDF', title: ['Semua file ', 'ke PDF', ''], icon: 'merge', runLabel: 'Ubah ke PDF', history: 'Convert ke PDF', zipName: 'konversi_pdf.zip',
-  intro: 'Ubah gambar, teks, CSV, HTML, Word, Excel, PowerPoint, dan OpenDocument menjadi PDF. Isi (teks, judul, tabel, gambar) dipertahankan; tata letak, font, dan warna dokumen asli tidak — dan hanya aksara Latin yang didukung.',
+  intro: 'Ubah gambar, teks, CSV, HTML, Word, Excel, PowerPoint, dan OpenDocument menjadi PDF. File Word (.docx) dibuat semirip aslinya: font, rata teks, spasi, daftar, tabel, gambar, margin, dan nomor halaman. Format lain dipindahkan isinya (teks, judul, tabel, gambar). Font di PDF memakai Times/Helvetica/Courier terdekat dan hanya aksara Latin yang didukung. Lihat pratinjau sebelum menjalankan.',
   exts: SEMUA.filter((e) => !EXT.pdf.includes(e)), multi: true,
   options: () => html`<div class="field"><label for="oMode">Hasil</label><select class="input" id="oMode"><option value="terpisah">Satu PDF per file</option><option value="satu">Gabungkan semuanya jadi satu PDF</option></select></div>`,
   read: (r) => ({ mode: val(r, '#oMode') }),
   run: wrapErr(async ({ items, opts, onProgress, signal, used }) => {
-    const hasil = []; const gabung = [];
+    const hasil = []; const potong = [];
     for (let i = 0; i < items.length; i++) {
       const f = items[i];
-      const { blok, catatan } = await keBlok(f.file, { signal, onProgress: (p, l) => onProgress((i + p) / items.length, `${f.name} · ${l || ''}`) });
-      if (!blok.length) throw new PdfError(`"${f.name}" tidak berisi konten.`);
-      if (opts.mode === 'satu') { if (gabung.length) gabung.push({ t: 'pb' }); gabung.push(...blok); continue; }
-      const r = await O.blokKePdf(blok);
-      hasil.push({ name: namaBaru(f.name, '.pdf', used), bytes: r.bytes, mime: MIME.pdf, meta: info([`${r.halaman} halaman`, r.diganti ? `${r.diganti} karakter non-Latin diganti “?”` : '', ...catatan].filter(Boolean)) });
+      const r = await keBerkasPdf(f.file, { signal, onProgress: (p, l) => onProgress((i + p) / items.length, `${f.name} · ${l || ''}`) });
+      const meta = info([`${r.halaman} halaman`, r.diganti ? `${r.diganti} karakter non-Latin diganti “?”` : '', ...r.catatan]);
+      if (opts.mode === 'satu') { potong.push(r.bytes); continue; }
+      hasil.push({ name: namaBaru(f.name, '.pdf', used), bytes: r.bytes, mime: MIME.pdf, meta });
       onProgress((i + 1) / items.length, f.name);
     }
-    if (opts.mode === 'satu') { const r = await O.blokKePdf(gabung); hasil.push({ name: namaBaru(items.length === 1 ? items[0].name : 'gabungan', '.pdf', used), bytes: r.bytes, mime: MIME.pdf, meta: info([`${r.halaman} halaman`, r.diganti ? `${r.diganti} karakter non-Latin diganti “?”` : ''].filter(Boolean)) }); }
+    if (opts.mode === 'satu') {
+      const out = await PDFLib.PDFDocument.create(); let n = 0;
+      for (const b of potong) { const d = await PDFLib.PDFDocument.load(b); (await out.copyPages(d, d.getPageIndices())).forEach((pg) => { out.addPage(pg); n++; }); }
+      hasil.push({ name: namaBaru(items.length === 1 ? items[0].name : 'gabungan', '.pdf', used), bytes: await out.save(), mime: MIME.pdf, meta: `${n} halaman` });
+    }
     return hasil;
   }),
 });

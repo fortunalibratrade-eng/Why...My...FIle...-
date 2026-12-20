@@ -21,8 +21,22 @@ function makeSide() {
     async load(host, { name, size, data, mime, meta }) {
       await free();
       n = 1; total = 1;
-      const kind = fileKind(name, mime);
+      let kind = fileKind(name, mime);
       host.innerHTML = '';
+      let approx = '';
+      if (kind !== 'pdf' && kind !== 'img') {
+        // Word/Excel/PowerPoint/teks/CSV/HTML: gambarkan lewat mesin konversi agar terlihat seperti dokumennya
+        try {
+          const { keBerkasPdf } = await import('../core/convert.js');
+          const { SEMUA } = await import('../core/convert.js');
+          const ext = (name.split('.').pop() || '').toLowerCase();
+          if (SEMUA.includes(ext)) {
+            const r = await keBerkasPdf(new File([data], name), {});
+            data = r.bytes; kind = 'pdf';
+            approx = r.setia ? 'tampilan setia' : 'tampilan isi (tanpa tata letak asli)';
+          }
+        } catch { /* jatuh ke kartu file */ }
+      }
       const cap = (extra = '') => html`<div class="pv-cap"><b>${name}</b><span>${formatBytes(size)}${extra}${meta ? ' · ' + meta : ''}</span></div>`;
       if (kind === 'pdf') {
         const { bukaPdf } = await import('../core/pdf-render.js');
@@ -36,7 +50,7 @@ function makeSide() {
           url = URL.createObjectURL(blob);
           setHtml(host, html`<div class="pv-page"><img src="${url}" alt="Halaman ${n} dari ${total}: ${name}"></div>
             <div class="pv-nav"><button type="button" class="icon-btn" data-pg="-1" aria-label="Halaman sebelumnya" ${n <= 1 ? 'disabled' : ''}>${ico('chevron', { size: 14 })}</button><span class="mono">${n} / ${total}</span><button type="button" class="icon-btn" data-pg="1" aria-label="Halaman berikutnya" ${n >= total ? 'disabled' : ''}>${ico('chevron', { size: 14 })}</button></div>
-            ${cap(` · ${total} halaman`)}`);
+            ${cap(`${meta && /halaman/.test(meta) ? "" : ` · ${total} halaman`}${approx ? ' · ' + approx : ''}`)}`);
         };
         host.onclick = (e) => { const b = e.target.closest('[data-pg]'); if (!b) return; n = Math.min(total, Math.max(1, n + +b.dataset.pg)); paint(); };
         await paint();
