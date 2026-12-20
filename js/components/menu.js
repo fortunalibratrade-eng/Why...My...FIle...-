@@ -4,6 +4,7 @@ import { files, totalSize } from '../core/workspace.js';
 import { settings } from '../core/settings.js';
 import { on } from '../core/events.js';
 import { TOOLS, CATEGORIES } from '../core/registry.js';
+import { AUTHOR, waLink } from '../core/author.js';
 
 const NAV = [
   { path: '/', text: 'Beranda', icon: 'home', hint: 'Mulai dari sini' },
@@ -13,7 +14,7 @@ const NAV = [
   { path: '/history', text: 'Riwayat', icon: 'history', hint: 'Catatan operasi' },
   { path: '/settings', text: 'Pengaturan', icon: 'settings', hint: 'Penampilan & preferensi' },
   { path: '/help', text: 'Bantuan', icon: 'help', hint: 'Panduan singkat' },
-  { path: '/about', text: 'Tentang', icon: 'info', hint: 'MyFile · Al-Haza Production' },
+  { path: '/about', text: 'Tentang', icon: 'info', hint: 'Versi & pembuat' },
 ];
 
 let n = 0;
@@ -31,6 +32,11 @@ function render(panel, current) {
           <span class="m-txt"><b>${x.text}</b><small>${x.hint}</small></span>
           ${x.count ? html`<span class="m-count" data-count>${files.length || ''}</span>` : ''}
         </a>`)}
+        <div class="m-author" ${st()}>
+          <div class="m-author-top"><span class="m-avatar" aria-hidden="true">ZP</span><div><b>${AUTHOR.name}</b><small>${AUTHOR.role}</small></div></div>
+          <p>Ada kendala atau ingin bertanya langsung? Hubungi saya lewat WhatsApp.</p>
+          <a class="m-wa" href="${waLink()}" target="_blank" rel="noopener noreferrer">${ico('chat', { size: 16 })}<span>Chat WhatsApp<small>${AUTHOR.waDisplay}</small></span></a>
+        </div>
       </div>
       <div class="menu-col menu-tools">
         <div class="menu-label" ${st()}>Fitur <span class="menu-label-n">${TOOLS.length} alat</span></div>

@@ -1,6 +1,8 @@
 import { html, setHtml } from '../core/utils.js';
+import { AUTHOR, waLink } from '../core/author.js';
+import { ico } from '../components/icons.js';
 
-export const VERSION = '1.3.0';
+export const VERSION = '1.4.0';
 export const BUILD = '2026.11';
 
 export function mount(root) {
@@ -15,6 +17,13 @@ export function mount(root) {
       <div class="card stat-card"><div class="stat-over">Versi</div><div class="stat-value sm mono">${VERSION}</div><div class="stat-sub">stable</div></div>
       <div class="card stat-card"><div class="stat-over">Build</div><div class="stat-value sm mono">${BUILD}</div><div class="stat-sub">November 2026</div></div>
       <div class="card stat-card"><div class="stat-over">Pemrosesan</div><div class="stat-value sm">Lokal</div><div class="stat-sub">tanpa unggahan</div></div>
+    </section>
+    <section class="card panel">
+      <div class="overline">Pembuat</div>
+      <h2 class="panel-title">${AUTHOR.name}</h2>
+      <p class="sub">MyFile dibuat dan dirawat oleh ${AUTHOR.name}. Ada masalah, saran fitur, atau ingin mengobrol langsung? Kirim pesan lewat WhatsApp.</p>
+      <div class="row"><a class="btn btn-primary" href="${waLink()}" target="_blank" rel="noopener noreferrer">${ico('chat')} Chat WhatsApp · ${AUTHOR.waDisplay}</a></div>
+      <p class="hint mt">Saat menulis pesan, sebutkan fitur yang dipakai dan pesan error yang muncul agar lebih cepat dibantu. Jangan kirim isi file pribadi.</p>
     </section>
     <section class="card panel">
       <h2 class="panel-title">Pustaka yang dibundel</h2>

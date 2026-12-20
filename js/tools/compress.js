@@ -2,6 +2,7 @@ import { html, setHtml, formatBytes, tick } from '../core/utils.js';
 import { ico } from '../components/icons.js';
 import { mountSelector } from '../components/selector.js';
 import { renderResults } from '../components/results.js';
+import { mountPreview } from '../components/preview.js';
 import { createProgress } from '../components/progress.js';
 import { askConfirm } from '../components/confirm.js';
 import { toast } from '../components/toast.js';
@@ -41,6 +42,7 @@ export function mount(root) {
           ${Object.entries(PRESET_KOMPRES).map(([k, v]) => html`<label class="opt"><input type="radio" name="lvl" value="${k}" ${settings.level === k ? 'checked' : ''}><span><b>${v.label}</b><small>${v.ket}</small></span></label>`)}
         </div>
       </fieldset>
+      <div id="pv" class="mt"></div>
       <div id="warn" class="mt"></div>
       <div id="prog" style="margin-top:18px"></div>
       <div class="row mt"><button class="btn btn-primary" type="button" id="run">${ico('compress')} Kompres</button><button class="btn btn-ghost" type="button" id="cancel" hidden>Batal</button><span class="hint" id="sum" aria-live="polite"></span></div>
@@ -51,6 +53,25 @@ export function mount(root) {
 
   const $ = (s) => root.querySelector(s);
   const prog = createProgress($('#prog'));
+  const pv = mountPreview($('#pv'), {
+    title: 'Pratinjau kompresi',
+    getJob() {
+      const items = sel?.items() || [];
+      if (!items.length) return null;
+      const f = items[0];
+      const lvl = root.querySelector('input[name="lvl"]:checked')?.value || 'ebook';
+      return {
+        input: f, manual: true,
+        note: 'Pratinjau mengompres file pertama saja, agar Anda bisa menilai kualitas dan ukurannya.',
+        run: async (signal) => {
+          const buf = await buffer(f);
+          const bytes = mode === 'gambar' ? await kompresGambar(buf, f.name, PRESET_KOMPRES[lvl], { signal }) : await kompresStruktur(buf, f.name);
+          const hemat = Math.round((1 - bytes.byteLength / f.size) * 100);
+          return [{ name: f.name.replace(/\.pdf$/i, '') + '_compressed.pdf', bytes, meta: bytes.byteLength < f.size ? `${formatBytes(f.size)} → ${formatBytes(bytes.byteLength)} (−${hemat}%)` : 'tidak lebih kecil dari aslinya' }];
+        },
+      };
+    },
+  });
   let sel = null; // diisi setelah mountSelector (onChange sudah dipanggil sekali selama mount)
   sel = mountSelector($('#sel'), { verbRentang: 'Mengompres', onChange });
 
@@ -59,12 +80,14 @@ export function mount(root) {
     const items = sel.items();
     $('#sum').textContent = items.length ? `${items.length} file · ${formatBytes(items.reduce((n, f) => n + f.size, 0))}` : 'Belum ada file dipilih';
     $('#run').disabled = !items.length;
+    pv.invalidate();
     const w = sizeWarning(items);
     setHtml($('#warn'), w ? html`<div class="notice warn">${ico('alert')}<span>${w}</span></div>` : '');
   }
   onChange();
 
   root.addEventListener('change', (e) => {
+    if (e.target.name === 'mode' || e.target.name === 'lvl') pv.invalidate();
     if (e.target.name === 'mode') { mode = e.target.value; $('#lvlSet').style.opacity = mode === 'gambar' ? '1' : '.45'; $('#lvlSet').disabled = mode !== 'gambar'; }
   });
 
@@ -127,5 +150,5 @@ export function mount(root) {
     btn.disabled = false; onChange();
   });
 
-  return () => sel.destroy();
+  return () => { pv.destroy(); sel.destroy(); };
 }

@@ -33,7 +33,7 @@ export function mountOrganize(root) {
 
   return mountTool(root, {
     overline: 'Atur', title: ['', 'Organisir', ' halaman'], intro: 'Lihat miniatur setiap halaman, lalu putar, hapus, atau geser urutannya. Hasilnya PDF baru; file asli tidak berubah.', icon: 'grid', runLabel: 'Simpan PDF baru', history: 'Organisir halaman',
-    accept: 'pdf', needPages: false,
+    accept: 'pdf', needPages: false, preview: false,
     options: () => html`<div id="oGrid"><p class="hint">Pilih satu PDF untuk melihat halamannya.</p></div>`,
     afterOptions: (r) => {
       r.addEventListener('click', (e) => {

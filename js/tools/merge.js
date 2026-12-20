@@ -2,6 +2,7 @@ import { html, setHtml, formatBytes } from '../core/utils.js';
 import { ico } from '../components/icons.js';
 import { mountSelector } from '../components/selector.js';
 import { renderResults } from '../components/results.js';
+import { mountPreview } from '../components/preview.js';
 import { createProgress } from '../components/progress.js';
 import { askConfirm } from '../components/confirm.js';
 import { toast } from '../components/toast.js';
@@ -33,6 +34,7 @@ export function mount(root) {
         <span class="hint">Ekstensi .pdf ditambahkan otomatis; nama yang sudah dipakai diberi akhiran _2, _3.</span>
       </div>
       <label class="row mt" style="gap:8px;cursor:pointer"><input type="checkbox" id="addWs" checked> <span>Tambahkan hasil ke My Files</span></label>
+      <div id="pv" class="mt"></div>
       <div id="warn" class="mt"></div>
       <div id="prog" style="margin-top:18px"></div>
       <div class="row mt"><button class="btn btn-primary" type="button" id="run">${ico('merge')} Gabungkan</button><button class="btn btn-ghost" type="button" id="cancel" hidden>Batal</button><span class="hint" id="sum" aria-live="polite"></span></div>
@@ -46,6 +48,20 @@ export function mount(root) {
   const nameEl = $('#outName');
   nameEl.addEventListener('input', () => { dirty = true; });
 
+  const pv = mountPreview($('#pv'), {
+    getJob() {
+      const items = sel?.items() || [];
+      if (!items.length) return null;
+      return {
+        input: items[0], manual: items.length > 4,
+        note: items.length > 1 ? `Pratinjau menggabungkan ${items.length} file; navigasi ‹ › untuk melihat halaman hasil.` : '',
+        run: async (signal) => {
+          const { bytes, pages } = await gabungPdf(items.map((f) => ({ name: f.name, buffer: () => buffer(f) })), { signal });
+          return [{ name: namaKeluaran(nameEl.value, 'gabungan.pdf'), bytes, meta: `${pages} halaman dari ${items.length} file` }];
+        },
+      };
+    },
+  });
   let sel = null; // diisi setelah mountSelector (onChange sudah dipanggil sekali selama mount)
   sel = mountSelector($('#sel'), { verbRentang: 'Menggabungkan', onChange });
   function onChange() {
@@ -56,6 +72,7 @@ export function mount(root) {
     $('#sum').textContent = items.length ? `${items.length} file · ${formatBytes(total)}` : 'Belum ada file dipilih';
     $('#run').disabled = items.length < 1;
     const w = sizeWarning(items);
+    pv.invalidate();
     setHtml($('#warn'), w ? html`<div class="notice warn">${ico('alert')}<span>${w}</span></div>` : '');
   }
   onChange();
@@ -93,5 +110,5 @@ export function mount(root) {
     cancel.hidden = true; btn.disabled = false; onChange();
   });
 
-  return () => sel.destroy();
+  return () => { pv.destroy(); sel.destroy(); };
 }

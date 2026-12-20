@@ -55,7 +55,7 @@ export function mountPipeline(root) {
     overline: 'Fitur Spesial', title: ['', 'Alur kerja', ' berantai'], icon: 'merge', runLabel: 'Jalankan semua langkah', history: 'Alur kerja berantai', zipName: 'alur_kerja.zip',
     intro: 'Susun beberapa langkah lalu jalankan sekaligus: misalnya Rapikan nama → Ubah ke PDF → Gabungkan → Kompres. Setiap langkah memakai hasil langkah sebelumnya; hanya hasil akhir yang dibuat. File asli tidak diubah.',
     pickTitle: 'Pilih file yang akan diproses', optTitle: 'Susun langkah & jalankan',
-    exts: SEMUA, multi: true,
+    exts: SEMUA, multi: true, previewManual: true,
     options: () => html`<div id="pipe"></div>`,
     afterOptions: (r) => {
       draw();

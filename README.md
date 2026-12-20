@@ -2,12 +2,14 @@
 
 Toolbox PDF yang berjalan **sepenuhnya di browser**. Statis (HTML + CSS + JavaScript ES modules), tanpa build step, tanpa server, tanpa akun — siap di-host di **GitHub Pages**.
 
-## Tampilan (v1.3)
+## Tampilan (v1.4)
 
-- **Logo** dari lembar desain Al-Haza Production (dokumen + M + F), palet Obsidian `#0D0C0A` · Champagne `#D1B46A` · Alabaster `#F2EFE9`; ikon di `assets/favicon.svg`.
+- **Logo** dari lembar desain pemilik (dokumen + M + F), palet Obsidian `#0D0C0A` · Champagne `#D1B46A` · Alabaster `#F2EFE9`; ikon di `assets/favicon.svg`.
 - **Layar pembuka** dengan progres *nyata*: bilah maju hanya setelah pengaturan, pustaka PDF/ZIP, modul inti, menu, workspace tersimpan, dan halaman pertama benar-benar termuat. Jika semua sangat cepat, layar tetap tampil ±1,5 dtk agar animasi logo selesai (0 dtk bila animasi dimatikan).
 - **Menu tersembunyi:** klik logo **MyFile** di kiri atas → panel turun dari logo (Esc / klik di luar / pilih item untuk menutup; navigasi panah & Tab terjebak di dalam panel; fokus kembali ke logo). Isinya navigasi + 22 fitur per kelompok.
 - **Pengaturan → Penampilan:** tema (gelap/terang/sistem), 6 warna aksen, kepadatan, ukuran huruf, sudut, huruf judul, animasi (penuh/tenang/mati), latar. Tersimpan di browser dan dipasang sebelum halaman tergambar (tanpa kilatan).
+- **Pratinjau sebelum eksekusi:** di setiap fitur ada panel *Sebelum | Sesudah* — operasi yang sama dijalankan pada file pertama (tanpa menyimpan apa pun) dan halaman hasilnya ditampilkan, dengan navigasi halaman. Otomatis untuk file kecil; file besar / proses berat memakai tombol *Perbarui pratinjau*.
+- **Pembuat & kontak:** kartu "Zainal Parhan" di menu logo dan halaman Tentang, dengan tombol chat WhatsApp (`js/core/author.js`).
 - Uji browser opsional: `node tests/e2e-ui.cjs` (butuh Playwright dan server statis di port 8765).
 
 ## Fitur

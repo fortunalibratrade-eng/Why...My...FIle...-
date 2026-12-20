@@ -16,6 +16,7 @@ import { jumlahHalaman } from '../core/pdf-ops.js';
 import { on } from '../core/events.js';
 import { logHistory } from '../core/history.js';
 import { sizeWarning, errMsg } from './common.js';
+import { mountPreview } from '../components/preview.js';
 
 const KINDS = { pdf: ['pdf'], img: ['img'] };
 const extOf = (n) => (/\.([a-z0-9]+)$/i.exec(n)?.[1] || '').toLowerCase();
@@ -66,6 +67,7 @@ export function mountTool(root, spec) {
       <h2 id="k2">${spec.optTitle || 'Pengaturan & jalankan'}</h2>
       <div id="kOpts" class="mt"></div>
       ${spec.addToWs === false ? '' : html`<label class="row mt" style="gap:8px;cursor:pointer"><input type="checkbox" id="kWs" ${spec.wsDefault === false ? '' : 'checked'}> <span>Tambahkan hasil ke My Files</span></label>`}
+      ${spec.preview === false ? '' : html`<div id="kPv" class="mt"></div>`}
       <div id="kWarn" class="mt"></div>
       <div id="kProg" style="margin-top:18px"></div>
       <div class="row mt"><button class="btn btn-primary" type="button" id="kRun">${ico(spec.icon || 'check')} ${spec.runLabel || 'Jalankan'}</button><button class="btn btn-ghost" type="button" id="kCancel" hidden>Batal</button><span class="hint" id="kSum" aria-live="polite"></span></div>
@@ -82,6 +84,25 @@ export function mountTool(root, spec) {
 
   if (spec.options) setHtml($('#kOpts'), spec.options());
   spec.afterOptions?.(root);
+
+  // ---- pratinjau: jalankan operasi yang sama pada file pertama, tanpa menyimpan
+  let skipPv = false;
+  const pv = spec.preview === false ? null : mountPreview($('#kPv'), {
+    getJob() {
+      const sel = items();
+      if (!sel.length || sel.length < (spec.min || 1)) return null;
+      let opts;
+      try { opts = spec.read ? spec.read(root, { items: sel, pages }) : {}; spec.validate?.(opts, sel, pages); }
+      catch (e) { return { error: e.message }; }
+      const target = spec.perItem || !multi ? [sel[0]] : sel;
+      return {
+        input: sel[0],
+        manual: !!spec.previewManual || target.length > 3,
+        run: (signal) => spec.run({ items: target, item: target[0], opts, pages, signal, buf: (f) => buffer(f), used: new Set(), onProgress() {}, preview: true }),
+      };
+    },
+  });
+  if (pv) for (const ev of ['input', 'change']) $('#kOpts').addEventListener(ev, () => { if (!busy) pv.invalidate(); });
 
   function sync() {
     const list = cands();
@@ -113,6 +134,8 @@ export function mountTool(root, spec) {
       catch (e) { $('#kSum').textContent = e.message; }
     }
     spec.onSelect?.(sel, root);
+    if (!busy && !skipPv) pv?.invalidate();
+    skipPv = false;
   }
 
   function drawPick() {
@@ -198,8 +221,8 @@ export function mountTool(root, spec) {
       if (ac.signal.aborted) toast('Dibatalkan.', 'warn');
       else { const m = e.message === 'empty' ? 'Tidak ada hasil yang bisa dibuat.' : errMsg(e); $('#kErr').textContent = m; toast(m, 'err'); logHistory({ op: spec.history || spec.runLabel, count: sel.length, status: 'err', note: m.slice(0, 120) }); }
     }
-    cancel.hidden = true; busy = false; refresh();
+    cancel.hidden = true; busy = false; skipPv = true; refresh();
   });
 
-  return () => { off(); spec.cleanup?.(); };
+  return () => { off(); pv?.destroy(); spec.cleanup?.(); };
 }

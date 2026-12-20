@@ -1,5 +1,5 @@
 /* ==========================================================================
-   MyFile · File Atelier — by Al-Haza Production
+   MyFile · File Atelier — by Zainal Parhan
    Palet merek: Obsidian Black #0D0C0A · Champagne Gold #D1B46A · Alabaster White #F2EFE9
    Semua tampilan (tema, aksen, kepadatan, huruf, sudut, gerak, latar) dikendalikan
    atribut data-* pada <html> — diatur di Pengaturan → Penampilan.
@@ -75,7 +75,7 @@ html[data-heading="sans"] .hero h1, html[data-heading="sans"] .brand-word { lett
 html { height: 100%; scroll-padding-top: calc(var(--header-h) + 20px); scrollbar-color: var(--border-strong) transparent; }
 body {
   min-height: 100%; font-family: var(--font-body); background: var(--bg-base); color: var(--text);
-  overflow-x: hidden; -webkit-font-smoothing: antialiased; -moz-osx-font-smoothing: grayscale;
+  overflow-x: clip; -webkit-font-smoothing: antialiased; -moz-osx-font-smoothing: grayscale;
   line-height: 1.5; transition: background .4s ease, color .4s ease;
 }
 button, input, select, textarea { font: inherit; color: inherit; }
@@ -214,7 +214,6 @@ html[data-bg="plain"] .grain { display: none; }
 .menu-panel .menu-label, .menu-panel .m-item, .menu-panel .m-cat, .menu-panel .menu-foot { opacity: 0; transform: translateY(-10px); transition: opacity .3s ease, transform .45s var(--ease-out); }
 .menu-panel.open .menu-label, .menu-panel.open .m-item, .menu-panel.open .m-cat, .menu-panel.open .menu-foot { opacity: 1; transform: none; transition-delay: calc(var(--i, 0) * 24ms + 150ms); }
 .menu-panel.open .m-item:hover, .menu-panel.open .m-tool:hover { transition-delay: 0s; }
-html.menu-open { overflow: hidden; }
 
 /* ============ KONTEN ============ */
 .content { padding: calc(38px * var(--d)) clamp(16px, 3.2vw, 40px) 72px; max-width: calc(var(--maxw) + 80px); margin: 0 auto; width: 100%; outline: none; }
@@ -588,3 +587,38 @@ html[data-motion="off"] .menu-panel, .lite .menu-panel { clip-path: none; transf
   .topbar-in, .scrim { backdrop-filter: none; background: var(--surface-3); }
 }
 @media print { .topbar, .grain, .bg-layer, .toast-region, .scrim, #boot, .route-bar { display: none !important; } }
+
+/* ============ PEMBUAT (menu & Tentang) ============ */
+.m-author { margin: 16px 4px 4px; padding: 14px; border-radius: var(--r-lg); border: 1px solid var(--border-gold); background: var(--ambient-2); }
+.m-author-top { display: flex; align-items: center; gap: 12px; margin-bottom: 8px; }
+.m-author-top > div { display: grid; line-height: 1.25; } .m-author-top b { font-size: .92rem; } .m-author-top small { color: var(--text-3); font-size: .72rem; }
+.m-avatar { width: 38px; height: 38px; border-radius: 50%; display: grid; place-items: center; flex-shrink: 0; font-family: var(--font-display); font-weight: 600; font-size: .9rem; background: var(--gold); color: var(--on-gold); }
+.m-author p { font-size: .78rem; color: var(--text-2); line-height: 1.5; margin-bottom: 10px; }
+.m-wa { display: flex; align-items: center; gap: 10px; padding: 10px 14px; border-radius: var(--r-md); background: var(--gold); color: var(--on-gold); font-weight: 600; font-size: .84rem; transition: transform .2s var(--ease-out), background .2s; }
+.m-wa:hover { transform: translateY(-1px); background: var(--gold-bright); }
+.m-wa span { display: grid; line-height: 1.2; } .m-wa small { font-weight: 500; font-family: var(--font-mono); font-size: .72rem; opacity: .85; }
+.menu-panel.open .m-author { opacity: 1; transform: none; }
+.menu-panel .m-author { opacity: 0; transform: translateY(-10px); transition: opacity .3s ease, transform .45s var(--ease-out); transition-delay: calc(var(--i, 0) * 24ms + 150ms); }
+html[data-motion="off"] .menu-panel .m-author, .lite .menu-panel .m-author { opacity: 1; transform: none; }
+
+/* ============ PRATINJAU ============ */
+.pv { border: 1px solid var(--border-gold); border-radius: var(--r-lg); background: var(--surface); padding: 18px 20px; }
+.pv-head { display: flex; justify-content: space-between; align-items: flex-start; gap: 14px; flex-wrap: wrap; }
+.pv-head h3 { font-family: var(--font-display); font-weight: 500; font-size: 1.15rem; margin-bottom: 2px; }
+.pv-status { margin-top: 10px; }
+.pv-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; margin-top: 14px; }
+.pv-side { margin: 0; min-width: 0; }
+.pv-side figcaption { font-size: .64rem; letter-spacing: .22em; text-transform: uppercase; font-weight: 700; color: var(--text-3); margin-bottom: 8px; }
+.pv-after figcaption { color: var(--gold); }
+.pv-side > div { display: grid; gap: 8px; justify-items: center; padding: 12px; border-radius: var(--r-md); border: 1px solid var(--border); background: var(--surface-2); min-height: 120px; }
+.pv-after > div { border-color: var(--border-gold); }
+.pv-page { width: 100%; display: grid; place-items: center; }
+.pv-page img { max-width: 100%; max-height: 440px; width: auto; height: auto; border-radius: 4px; box-shadow: 0 6px 24px rgba(0,0,0,.35); background: #fff; }
+.pv-nav { display: flex; align-items: center; gap: 12px; font-size: .78rem; color: var(--text-2); }
+.pv-nav .icon-btn { width: 30px; height: 30px; } .pv-nav .icon-btn:disabled { opacity: .35; cursor: default; }
+.pv-nav [data-pg="-1"] svg { transform: rotate(180deg); }
+.pv-cap { display: grid; text-align: center; font-size: .78rem; line-height: 1.4; width: 100%; } .pv-cap b { overflow-wrap: anywhere; font-weight: 600; } .pv-cap span { color: var(--text-3); }
+.pv-file { display: grid; gap: 10px; justify-items: center; text-align: center; padding: 14px 6px; color: var(--text-2); font-size: .8rem; }
+.pv-file .file-icon { width: 46px; height: 46px; font-size: .72rem; border-radius: var(--r-sm); }
+.pv-more { margin-top: 12px; }
+@media (max-width: 760px) { .pv-grid { grid-template-columns: 1fr; } .pv { padding: 14px; } }

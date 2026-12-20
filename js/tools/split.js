@@ -1,6 +1,7 @@
 import { html, setHtml, formatBytes } from '../core/utils.js';
 import { ico } from '../components/icons.js';
 import { renderResults } from '../components/results.js';
+import { mountPreview } from '../components/preview.js';
 import { createProgress } from '../components/progress.js';
 import { askConfirm } from '../components/confirm.js';
 import { toast } from '../components/toast.js';
@@ -12,7 +13,7 @@ import { logHistory } from '../core/history.js';
 import { namaKeluaran, sizeWarning, errMsg } from './common.js';
 
 export function mount(root) {
-  let pickedId = null, mode = 'tiap', pages = null, loadSeq = 0;
+  let pickedId = null, mode = 'tiap', pages = null, loadSeq = 0, pv = null;
 
   function ensurePick() {
     const list = pdfs();
@@ -75,6 +76,7 @@ export function mount(root) {
           <input class="input mono" id="rng" placeholder="1-3, 5, 8-" autocomplete="off" spellcheck="false">
           <span class="hint" id="rngHint">Pisahkan dengan koma. “8-” berarti halaman 8 sampai akhir.</span>
         </div>
+        <div id="pv" class="mt"></div>
         <div id="warn" class="mt"></div>
         <div id="prog" style="margin-top:18px"></div>
         <div class="row mt"><button class="btn btn-primary" type="button" id="run" disabled>${ico('split')} Pisahkan</button><button class="btn btn-ghost" type="button" id="cancel" hidden>Batal</button></div>
@@ -88,6 +90,22 @@ export function mount(root) {
     const w = f0 && sizeWarning([f0]);
     if (w) setHtml($('#warn'), html`<div class="notice warn">${ico('alert')}<span>${w}</span></div>`);
     paintPages();
+    pv?.destroy();
+    pv = mountPreview($('#pv'), {
+      getJob() {
+        const f = pdfs().find((x) => x.id === pickedId);
+        if (!f || typeof pages !== 'number') return null;
+        const { stem } = splitExt(f.name);
+        let halaman = [1];
+        if (mode === 'ekstrak') { try { halaman = parseRentang($('#rng').value, pages); } catch (e) { return { error: e.message }; } }
+        return {
+          input: f,
+          note: mode === 'tiap' ? `Akan menghasilkan ${pages} file; ini pratinjau file pertama (${stem}_001.pdf).` : `Akan menghasilkan 1 PDF berisi ${halaman.length} halaman.`,
+          run: async () => [{ name: mode === 'tiap' ? `${stem}_${fmt3(1)}.pdf` : `${stem}_extract.pdf`, bytes: await ekstrakHalaman(await buffer(f), f.name, halaman), meta: mode === 'tiap' ? 'halaman 1' : `${halaman.length} halaman` }],
+        };
+      },
+    });
+    pv.invalidate();
 
     $('#run').addEventListener('click', async () => {
       const f = pdfs().find((x) => x.id === pickedId);
@@ -133,12 +151,14 @@ export function mount(root) {
     });
   }
 
+  root.addEventListener('input', (e) => { if (e.target.id === 'rng') pv?.invalidate(); });
   root.addEventListener('change', (e) => {
-    if (e.target.name === 'pdf') { pickedId = e.target.value; loadPages(); }
-    if (e.target.name === 'mode') { mode = e.target.value; root.querySelector('#rngBox').hidden = mode !== 'ekstrak'; }
+    if (e.target.name === 'pdf') { pickedId = e.target.value; loadPages().then(() => pv?.invalidate()); }
+    if (e.target.name === 'mode') { mode = e.target.value; root.querySelector('#rngBox').hidden = mode !== 'ekstrak'; pv?.invalidate(); }
   });
 
   draw();
-  loadPages();
-  return on('files', () => { const was = pickedId; draw(); if (pickedId !== was || pages === null) loadPages(); else paintPages(); });
+  loadPages().then(() => pv?.invalidate());
+  const offF = on('files', () => { const was = pickedId; draw(); if (pickedId !== was || pages === null) loadPages().then(() => pv?.invalidate()); else paintPages(); });
+  return () => { offF(); pv?.destroy(); };
 }
