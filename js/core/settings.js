@@ -17,6 +17,7 @@ export const DEFAULTS = {
   motion: 'full',     // full | calm | off
   bg: 'rich',         // rich | plain
   heading: 'serif',   // serif | sans
+  intro: 'always',    // always | session | off (animasi pembuka)
 };
 
 /** Pilihan Penampilan: [nilai, label, keterangan]. Satu sumber untuk UI Pengaturan. */
@@ -28,8 +29,9 @@ export const LOOK = {
   motion: [['full', 'Penuh', 'Semua animasi'], ['calm', 'Tenang', 'Animasi singkat saja'], ['off', 'Mati', 'Tanpa animasi']],
   bg: [['rich', 'Berlapis', 'Cahaya & tekstur halus'], ['plain', 'Polos', 'Latar rata, paling ringan']],
   heading: [['serif', 'Serif', 'Editorial, elegan'], ['sans', 'Sans', 'Modern, tegas']],
+  intro: [['always', 'Selalu', 'Tiap membuka MyFile'], ['session', 'Sekali per sesi', 'Tidak diulang saat reload'], ['off', 'Mati', 'Langsung ke loading']],
 };
-const ATTR = ['accent', 'density', 'fs', 'radius', 'motion', 'bg', 'heading'];
+const ATTR = ['accent', 'density', 'fs', 'radius', 'motion', 'bg', 'heading', 'intro'];
 
 function load() {
   try { return { ...DEFAULTS, ...JSON.parse(localStorage.getItem(KEY) || '{}') }; }

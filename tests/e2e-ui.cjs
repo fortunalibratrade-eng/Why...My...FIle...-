@@ -2,7 +2,7 @@ const {chromium}=require('/opt/npm-tools/node_modules/playwright');
 let pass=0,fail=0;const ok=(c,m)=>{c?pass++:(fail++,console.log('FAIL',m));if(c)console.log('ok  ',m)};
 const U='http://localhost:8765/';
 (async()=>{const b=await chromium.launch();const errs=[],ext=[];
-const ctx=await b.newContext({viewport:{width:1360,height:860},acceptDownloads:true});const p=await ctx.newPage();
+const ctx=await b.newContext({viewport:{width:1360,height:860},acceptDownloads:true});await ctx.addInitScript(()=>{try{localStorage.getItem('myfile.settings')||localStorage.setItem('myfile.settings',JSON.stringify({intro:'off'}))}catch(e){}});const p=await ctx.newPage();
 p.on('console',m=>{if(m.type()==='error')errs.push(m.text())});p.on('pageerror',e=>errs.push('PE '+e.message));
 p.on('request',r=>{if(!r.url().startsWith(U)&&!r.url().startsWith('data:')&&!r.url().startsWith('blob:'))ext.push(r.url())});
 // --- boot: progres nyata
@@ -54,7 +54,7 @@ ok(await p.locator('.result-item').count()>=1,'hasil gabung muncul');
 // --- tema toggle header
 await p.click('#themeToggle');await p.waitForTimeout(200);ok(await p.evaluate(()=>document.documentElement.dataset.theme)==='light','tombol tema header bekerja');
 // --- mobile
-const m=await b.newContext({viewport:{width:390,height:800}});const mp=await m.newPage();
+const m=await b.newContext({viewport:{width:390,height:800}});await m.addInitScript(()=>{try{localStorage.setItem('myfile.settings',JSON.stringify({intro:'off'}))}catch(e){}});const mp=await m.newPage();
 await mp.goto(U);await mp.waitForSelector('#boot',{state:'detached',timeout:8000});
 for(const h of ['#/','#/files','#/import','#/tools','#/settings','#/help','#/tools/merge','#/tools/pipeline']){await mp.goto(U+h);await mp.waitForTimeout(700);const o=await mp.evaluate(()=>document.documentElement.scrollWidth-innerWidth);ok(o<=0,'mobile tanpa overflow '+h+' ('+o+')');}
 await mp.click('#brandBtn');await mp.waitForTimeout(800);

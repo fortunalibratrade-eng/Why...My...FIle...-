@@ -1,27 +1,53 @@
 /* Boot berurutan dengan progres NYATA: setiap langkah di bawah benar-benar dimuat sebelum bilah maju. */
 const $ = (s) => document.querySelector(s);
 const t0 = performance.now();
+const STEPS = [...document.querySelectorAll('#bootSteps li')];
 
+const quick = () => document.documentElement.dataset.motion === 'off' || matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+/**
+ * Progres: `real` = langkah yang benar-benar selesai. Yang digambar (`shown`) mengejar `real` dengan kecepatan
+ * terbatas setelah animasi pembuka selesai, agar gerakannya terlihat halus — tidak pernah melampaui `real`.
+ */
 const boot = {
-  el: $('#boot'), fill: $('#bootFill'), msg: $('#bootMsg'), pct: $('#bootPct'), p: 0,
+  el: $('#boot'), fill: $('#bootFill'), msg: $('#bootMsg'), pct: $('#bootPct'), real: 0, shown: 0, events: [], reached: null, last: 0,
   set(p, msg) {
-    this.p = Math.max(this.p, p);
-    this.fill?.style.setProperty('--p', String(this.p / 100));
-    if (this.pct) this.pct.textContent = Math.round(this.p) + '%';
-    if (msg && this.msg) this.msg.textContent = msg;
-    this.el?.setAttribute('aria-valuenow', String(Math.round(this.p)));
+    this.real = Math.max(this.real, p);
+    if (msg) this.events.push([p, msg]);
+    this.kick();
+  },
+  kick() { if (!this.raf) { this.last = performance.now(); this.raf = requestAnimationFrame((t) => this.tick(t)); } },
+  tick(t) {
+    this.raf = 0;
+    if (!document.documentElement.classList.contains('intro-done')) { window.__introP.then(() => this.kick()); return; }
+    const dt = Math.min(64, t - this.last); this.last = t;
+    this.shown = quick() ? this.real : Math.min(this.real, this.shown + dt * 0.042);
+    this.paint();
+    if (this.shown < this.real) this.kick();
+    else if (this.shown >= 100) this.reached?.();
+  },
+  paint() {
+    const p = this.shown;
+    this.el?.style.setProperty('--p', String(p / 100));
+    this.fill?.style.setProperty('--p', String(p / 100));
+    if (this.pct) this.pct.textContent = Math.round(p) + '%';
+    const ev = [...this.events].reverse().find(([x]) => x <= p + 0.01);
+    if (ev && this.msg && !this.el?.classList.contains('failed')) this.msg.textContent = ev[1];
+    this.el?.setAttribute('aria-valuenow', String(Math.round(p)));
+    const on = Math.min(STEPS.length, Math.floor(p / 16));
+    STEPS.forEach((li, i) => li.classList.toggle('on', i < on || p >= 100));
   },
   async finish() {
     this.set(100, 'Siap');
-    // tahan sebentar agar animasi logo selesai & tidak berkedip bila memuat sangat cepat
-    const quick = document.documentElement.dataset.motion === 'off' || matchMedia('(prefers-reduced-motion: reduce)').matches;
-    const wait = quick ? 0 : Math.max(0, 1500 - (performance.now() - t0));
-    await new Promise((r) => setTimeout(r, wait + 120));
+    await window.__introP;
+    await new Promise((r) => { this.reached = r; this.kick(); if (this.shown >= 100) r(); });
+    const since = performance.now() - (window.__introEnd || t0);
+    await new Promise((r) => setTimeout(r, quick() ? 0 : Math.max(0, 2000 - since) + 250));
     window.__myfileReady = true;
     this.el?.classList.add('done');
     setTimeout(() => this.el?.remove(), 700);
   },
-  fail(text) { if (this.msg) this.msg.textContent = text; },
+  fail(text) { this.el?.classList.add('failed'); if (this.msg) this.msg.textContent = text; },
 };
 
 async function main() {
