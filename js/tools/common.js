@@ -11,7 +11,8 @@ export function errMsg(e) {
   if (e instanceof PdfError) return e.message;
   console.error(e);
   if (e?.name === 'RangeError' || /memory|allocation/i.test(e?.message || '')) return 'Memori browser tidak cukup. Coba file yang lebih sedikit atau lebih kecil.';
-  return 'Terjadi kesalahan tak terduga. Coba lagi, atau gunakan file yang lebih kecil.';
+  const d = String(e?.message || e || '').replace(/\s+/g, ' ').slice(0, 110);
+  return 'Terjadi kesalahan tak terduga' + (d ? ` (${d})` : '') + '. Coba lagi, atau gunakan file yang lebih kecil.';
 }
 
 /** Peringatan untuk ukuran besar (proses berjalan di RAM), atau null. */

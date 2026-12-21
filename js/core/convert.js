@@ -238,13 +238,15 @@ export async function pdfKeDocxPersis(file, { signal, onProgress } = {}) {
     for (let i = 1; i <= p.numPages; i++) {
       if (signal?.aborted) throw new O.OfficeError('Dibatalkan.');
       onProgress?.((i - 1) / p.numPages * 0.9, `Halaman ${i}/${p.numPages}`);
-      const pg = await p.layoutHalaman(i);
-      adaTeks += pg.lines.length; pages.push(pg);
+      let pg; try { pg = await p.layoutHalaman(i); } catch (e) { console.warn('layout halaman', i, e); pg = await p.layoutHalaman(i, { gambarSaja: true }); }
+      adaTeks += pg.lines.length; if (pg.gambarSaja) adaTeks += 1; pages.push(pg);
       await new Promise((r) => setTimeout(r, 0));
     }
   } finally { await p.destroy(); }
   const { bytes: out, teks } = await buatDocxPersis(pages);
   const catatan = [];
+  const gSaja = pages.filter((x) => x.gambarSaja).length;
+  if (gSaja) catatan.push(`${gSaja} halaman disisipkan sebagai gambar (tampilan sama persis, teksnya tidak bisa diedit).`);
   if (!adaTeks) catatan.push('PDF ini tidak berisi teks (hasil scan): halamannya disisipkan sebagai gambar; OCR belum tersedia.');
   else catatan.push('Teks bisa diedit per baris; gambar, garis, dan warna latar menjadi satu gambar latar per halaman.');
   return { bytes: out, halaman: pages.length, catatan, teks };

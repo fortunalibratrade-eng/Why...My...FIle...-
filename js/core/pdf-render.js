@@ -130,7 +130,7 @@ export async function bukaPdf(buffer, nama) {
      * teks per baris (posisi, ukuran, huruf tebal/miring, warna) + gambar latar berisi semua yang BUKAN teks
      * (gambar, garis, kotak, warna latar) dirender dengan operasi teks disaring.
      */
-    async layoutHalaman(n, { dpi = 144 } = {}) {
+    async layoutHalaman(n, { dpi = 144, gambarSaja = false } = {}) {
       const pdfjs = await muatPdfjs();
       const page = await doc.getPage(n);
       const vp1 = page.getViewport({ scale: 1 });
@@ -138,7 +138,8 @@ export async function bukaPdf(buffer, nama) {
       const opl = await page.getOperatorList();
       const O = pdfjs.OPS; const TXT = new Set([O.showText, O.showSpacedText, O.nextLineShowText, O.nextLineSetSpacingShowText]);
       const skip = new Set(); opl.fnArray.forEach((f, i) => { if (TXT.has(f)) skip.add(i); });
-      const tc = await page.getTextContent();
+      let tc = { items: [], styles: {} };
+      try { tc = await page.getTextContent(); } catch { /* halaman tanpa teks terbaca */ }
       const finfo = {};
       for (const [id, st] of Object.entries(tc.styles || {})) {
         let f = null; try { f = page.commonObjs.has(id) ? page.commonObjs.get(id) : null; } catch { /* belum siap */ }
@@ -149,8 +150,17 @@ export async function bukaPdf(buffer, nama) {
       const cw = Math.max(1, Math.floor(vp.width)), ch = Math.max(1, Math.floor(vp.height));
       const mk = () => { const c = document.createElement('canvas'); c.width = cw; c.height = ch; const x = c.getContext('2d', { alpha: false, willReadFrequently: true }); x.fillStyle = '#fff'; x.fillRect(0, 0, cw, ch); return [c, x]; };
       const [cA, xA] = mk(); const [cB, xB] = mk();
-      await page.render({ canvasContext: xA, canvas: cA, viewport: vp, operationsFilter: (i) => !skip.has(i) }).promise;
-      await page.render({ canvasContext: xB, canvas: cB, viewport: vp }).promise;
+      let saring = !gambarSaja;
+      if (saring) try { await page.render({ canvasContext: xA, canvas: cA, viewport: vp, operationsFilter: (i) => !skip.has(i) }).promise; } catch { saring = false; }
+      if (saring) { try { await page.render({ canvasContext: xB, canvas: cB, viewport: vp }).promise; } catch { saring = false; } }
+      if (!saring) { // cadangan: seluruh halaman menjadi gambar (tampilan tetap persis, teks tidak bisa diedit)
+        xA.fillStyle = '#fff'; xA.fillRect(0, 0, cw, ch);
+        await page.render({ canvasContext: xA, canvas: cA, viewport: vp }).promise;
+        const blob = await new Promise((r) => cA.toBlob(r, 'image/jpeg', 0.9));
+        const bytes = new Uint8Array(await blob.arrayBuffer());
+        page.cleanup(); cA.width = cA.height = cB.width = cB.height = 0;
+        return { w: W, h: H, lines: [], bg: { type: 'jpeg', bytes }, gambarSaja: true };
+      }
       const dA = xA.getImageData(0, 0, cw, ch).data, dB = xB.getImageData(0, 0, cw, ch).data;
       let inked = false;
       for (let i = 0; i < dA.length; i += 28) if (dA[i] < 246 || dA[i + 1] < 246 || dA[i + 2] < 246) { inked = true; break; }

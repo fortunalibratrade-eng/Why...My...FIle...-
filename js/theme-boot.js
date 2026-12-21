@@ -27,7 +27,7 @@
   window.__reveal = function () {
     if (!d.classList.contains('intro-on')) { endIntro(); return window.__introP; }
     d.classList.add('reveal-on');
-    setTimeout(endIntro, 7000);
+    setTimeout(endIntro, 7600);
     setTimeout(function () { addEventListener('pointerdown', endIntro, { once: true }); addEventListener('keydown', endIntro, { once: true }); }, 500);
     return window.__introP;
   };

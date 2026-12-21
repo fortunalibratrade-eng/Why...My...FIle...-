@@ -5,7 +5,7 @@ Toolbox PDF yang berjalan **sepenuhnya di browser**. Statis (HTML + CSS + JavaSc
 ## Tampilan (v1.7)
 
 - **Logo** dari lembar desain pemilik (dokumen + M + F), palet Obsidian `#0D0C0A` · Champagne `#D1B46A` · Alabaster `#F2EFE9`; ikon di `assets/favicon.svg`.
-- **Animasi AL-HAZA (setelah loading selesai):** logo dipotong dari desain pemilik menjadi huruf transparan (`assets/brand/`): A-L-◆-H-A-Z-A menggelembung satu per satu dengan pantulan dan cahaya emas, garis berlian tergambar, PRODUCTION terbuka dari tengah, lalu *by Zainal Parhan* muncul dengan efek glitch/error (RGB-split + scanline) sebelum stabil, ditutup kilau, sapuan cahaya, dan berkas sinar diagonal. Ketuk/tekan tombol apa saja untuk melewati. Pengaturan → Penampilan → *Animasi pembuka*: Selalu / Sekali per sesi / Mati; otomatis dilewati bila animasi dimatikan atau perangkat meminta gerak dikurangi.
+- **Intro sinematik AL-HAZA (v1.7.1, setelah loading 100%):** layar gelap bervinyet → lensa kaca biru membesar dengan riak cincin → logo krom/perak AL◆HAZA terbuka lewat lingkaran lensa (zoom + blur → tajam) → bintang berkilau → garis cahaya lens-flare biru dengan berlian → PRODUCTION muncul huruf demi huruf → *ZAINAL PARHAN* dengan glitch (RGB-split, potongan, garis kilat horizontal) → kilau logam menyapu logo, debu halus, kamera mendorong pelan. Aset hanya `assets/brand/silver.png` dan `star.png`. Ketuk/tekan tombol apa saja untuk melewati. Pengaturan → Penampilan → *Animasi pembuka*: Selalu / Sekali per sesi / Mati; otomatis dilewati bila animasi dimatikan atau gerak dikurangi.
 - **Layar pembuka** dengan cincin + bilah progres dan 6 penanda langkah (Pengaturan, Pustaka, Mesin, Menu, File, Halaman); progres *nyata*: bilah maju hanya setelah pengaturan, pustaka PDF/ZIP, modul inti, menu, workspace tersimpan, dan halaman pertama benar-benar termuat. Layar loading tampil lebih dulu; begitu 100%, animasi AL-HAZA diputar, lalu aplikasi terbuka.
 - **Menu tersembunyi:** klik logo **MyFile** di kiri atas → panel turun dari logo (Esc / klik di luar / pilih item untuk menutup; navigasi panah & Tab terjebak di dalam panel; fokus kembali ke logo). Isinya navigasi + 22 fitur per kelompok.
 - **Pengaturan → Penampilan:** tema (gelap/terang/sistem), 6 warna aksen, kepadatan, ukuran huruf, sudut, huruf judul, animasi (penuh/tenang/mati), latar. Tersimpan di browser dan dipasang sebelum halaman tergambar (tanpa kilatan).
@@ -105,3 +105,5 @@ CSP di `index.html` hanya mengizinkan koneksi ke situs sendiri **dan** `googleap
 ## Lisensi pustaka pihak ketiga
 
 pdf-lib (MIT), PDF.js (Apache-2.0), JSZip (MIT), JetBrains Mono (OFL) — lihat `assets/vendor/LICENSES.txt`.
+
+**Catatan v1.7.1 (PDF → Word):** pesan galat kini menyertakan alasan teknis singkat; bila satu halaman PDF gagal dianalisis, halaman itu dimasukkan ke Word sebagai gambar (tata letak tetap sama, teks tidak bisa disunting) dan dicatat di hasil.

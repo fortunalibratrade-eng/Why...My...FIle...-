@@ -9,7 +9,7 @@ const seen=new Set();let start=null;const t=Date.now();
 while(Date.now()-t<9000){const v=await p.evaluate(()=>[document.getElementById('bootPct')?.textContent,document.documentElement.classList.contains('reveal-on')]).catch(()=>[null,false]);if(v[0])seen.add(v[0]);if(v[1]){start=v[0];break}await p.waitForTimeout(50)}
 ok(seen.size>=6,'loading menaik halus ('+seen.size+' nilai)');
 ok(start==='100%','animasi AL-HAZA baru mulai setelah loading 100% ('+start+')');
-await p.waitForTimeout(1500);await p.screenshot({path:'/tmp/rv_1.png'});
+await p.waitForTimeout(900);await p.screenshot({path:"/tmp/rv_1.png"});
 await p.waitForTimeout(1300);await p.screenshot({path:'/tmp/rv_2.png'});
 await p.waitForTimeout(1500);await p.screenshot({path:'/tmp/rv_3.png'});
 await p.waitForTimeout(1200);await p.screenshot({path:'/tmp/rv_4.png'});
