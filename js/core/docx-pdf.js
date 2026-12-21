@@ -88,6 +88,8 @@ function parsePPr(n) {
   if (tabs) o.tabs = kids(tabs, 'w:tab').map((t) => ({ pos: tw(t.a['w:pos']), type: t.a['w:val'] || 'left', leader: t.a['w:leader'] || 'none' })).filter((t) => t.pos !== undefined);
   const sh = kid(n, 'w:shd'); if (sh && sh.a['w:fill'] && sh.a['w:fill'] !== 'auto') o.shade = sh.a['w:fill'];
   const pb = kid(n, 'w:pBdr'); if (pb) { o.bdr = {}; for (const s of ['top', 'bottom', 'left', 'right']) { const b = kid(pb, 'w:' + s); if (b && b.a['w:val'] && b.a['w:val'] !== 'nil' && b.a['w:val'] !== 'none') o.bdr[s] = { w: (num(b.a['w:sz']) || 4) / 8, color: b.a['w:color'] }; } }
+  const fp = kid(n, 'w:framePr');
+  if (fp && (fp.a['w:x'] !== undefined || fp.a['w:y'] !== undefined || fp.a['w:xAlign'] || fp.a['w:yAlign'])) o.frame = { x: tw(fp.a['w:x']), y: tw(fp.a['w:y']), w: tw(fp.a['w:w']), h: tw(fp.a['w:h']), hA: fp.a['w:hAnchor'] || 'text', vA: fp.a['w:vAnchor'] || 'text', xAlign: fp.a['w:xAlign'] };
   const ps = val(n, 'w:pStyle'); if (ps) o.pStyle = ps;
   return o;
 }
@@ -270,14 +272,20 @@ function parseDokumen({ zip, rels, G, N, media }) {
     if (!blip) return { k: 'img', w: +ext.a.cx / EMU, h: +ext.a.cy / EMU, id: null, floating: inl.n === 'wp:anchor' };
     const rid = blip.a['r:embed'];
     const crop = (() => { let c = null; const f = (n) => { if (n.n === 'a:srcRect') c = n.a; else n.c.forEach(f); }; f(inl); return c; })();
-    return { k: 'img', w: +ext.a.cx / EMU, h: +ext.a.cy / EMU, id: rid, crop: crop ? { l: (+crop.l || 0) / 1e5, t: (+crop.t || 0) / 1e5, r: (+crop.r || 0) / 1e5, b: (+crop.b || 0) / 1e5 } : null, floating: inl.n === 'wp:anchor' };
+    let pos = null;
+    if (inl.n === 'wp:anchor' && !kid(inl, 'wp:wrapTopAndBottom')) {
+      const ph = kid(inl, 'wp:positionH'), pv = kid(inl, 'wp:positionV');
+      const g = (n) => (n ? { rel: n.a.relativeFrom, off: kid(n, 'wp:posOffset') ? +kid(n, 'wp:posOffset').t / EMU : null, align: kid(n, 'wp:align')?.t?.trim() } : null);
+      pos = { h: g(ph), v: g(pv), behind: inl.a.behindDoc === '1' };
+    }
+    return { k: 'img', w: +ext.a.cx / EMU, h: +ext.a.cy / EMU, id: rid, crop: crop ? { l: (+crop.l || 0) / 1e5, t: (+crop.t || 0) / 1e5, r: (+crop.r || 0) / 1e5, b: (+crop.b || 0) / 1e5 } : null, floating: inl.n === 'wp:anchor', pos };
   }
 
-  function paragraf(p) {
+  function paragraf(p, tctx) {
     const pp = parsePPr(kid(p, 'w:pPr'));
     const styleId = pp.pStyle || G.defaultP;
     const rs = resolveStyle(G, styleId, 'p');
-    let P = mergeP(mergeP(G.def.p, rs.p), pp);
+    let P = mergeP(mergeP(mergeP(G.def.p, tctx?.p || {}), rs.p), pp);
     // penomoran: dari paragraf langsung atau dari gaya
     let label = null;
     let np = pp.numPr?.has ? pp.numPr : (rs.p.numPr?.has ? { ...rs.p.numPr, lvl: pp.numPr?.lvl ?? rs.p.numPr.lvl } : null);
@@ -300,8 +308,8 @@ function parseDokumen({ zip, rels, G, N, media }) {
       }
     }
     const sectPr = kid(kid(p, 'w:pPr'), 'w:sectPr');
-    const items = paraItems(p, rs.r, {});
-    return { t: 'p', P, label, items, styleId, sect: sectPr ? parseSect(sectPr) : null, rBase: mergeR(G.def.r, rs.r) };
+    const items = paraItems(p, mergeR(tctx?.r || {}, rs.r), {});
+    return { t: 'p', P, label, items, styleId, sect: sectPr ? parseSect(sectPr) : null, rBase: mergeR(mergeR(G.def.r, tctx?.r || {}), rs.r) };
   }
 
   function parseSect(s) {
@@ -323,6 +331,7 @@ function parseDokumen({ zip, rels, G, N, media }) {
     const sid = val(kid(t, 'w:tblPr'), 'w:tblStyle') || G.defaultT;
     const ts = sid && G.styles[sid] ? (function res(id, g) { const s = G.styles[id]; if (!s || g > 8) return {}; const b = s.based ? res(s.based, g + 1) : {}; return { ...b, ...(s.tbl || {}), borders: { ...b.borders, ...s.tbl?.borders }, mar: { ...b.mar, ...s.tbl?.mar } }; })(sid, 0) : {};
     const T = { ...ts, ...tp, borders: { ...ts.borders, ...tp.borders }, mar: { ...ts.mar, ...tp.mar } };
+    const tctx = sid && G.styles[sid] ? resolveStyle(G, sid, 'p') : null;
     const grid = kids(kid(t, 'w:tblGrid'), 'w:gridCol').map((g) => tw(g.a['w:w']) || 0);
     const rows = [];
     for (const tr of kids(t, 'w:tr')) {
@@ -339,7 +348,7 @@ function parseDokumen({ zip, rels, G, N, media }) {
         const cb = kid(cp, 'w:tcBorders');
         const borders = {}; if (cb) for (const s of ['top', 'left', 'bottom', 'right']) { const b = kid(cb, 'w:' + s) || (s === 'left' ? kid(cb, 'w:start') : s === 'right' ? kid(cb, 'w:end') : null); if (b) borders[s] = brd(b) || 'none'; }
         const shd = kid(cp, 'w:shd');
-        row.cells.push({ col, span, vmerge: vm ? (vm.a['w:val'] === 'restart' ? 'start' : 'cont') : null, w: tw(kid(cp, 'w:tcW')?.a['w:w']), borders, fill: shd && shd.a['w:fill'] && shd.a['w:fill'] !== 'auto' ? shd.a['w:fill'] : null, valign: val(cp, 'w:vAlign') || 'top', blocks: blokKonten(tc.c) });
+        row.cells.push({ col, span, vmerge: vm ? (vm.a['w:val'] === 'restart' ? 'start' : 'cont') : null, w: tw(kid(cp, 'w:tcW')?.a['w:w']), borders, fill: shd && shd.a['w:fill'] && shd.a['w:fill'] !== 'auto' ? shd.a['w:fill'] : null, valign: val(cp, 'w:vAlign') || 'top', blocks: blokKonten(tc.c, tctx) });
         col += span;
       }
       rows.push(row);
@@ -347,12 +356,12 @@ function parseDokumen({ zip, rels, G, N, media }) {
     return { t: 'tbl', T, grid, rows };
   }
 
-  function blokKonten(nodes) {
+  function blokKonten(nodes, tctx) {
     const out = [];
     for (const n of nodes) {
-      if (n.n === 'w:p') out.push(paragraf(n));
+      if (n.n === 'w:p') out.push(paragraf(n, tctx));
       else if (n.n === 'w:tbl') out.push(tabel(n));
-      else if (n.n === 'w:sdt') { const sc = kid(n, 'w:sdtContent'); if (sc) out.push(...blokKonten(sc.c)); }
+      else if (n.n === 'w:sdt') { const sc = kid(n, 'w:sdtContent'); if (sc) out.push(...blokKonten(sc.c, tctx)); }
     }
     return out;
   }
@@ -506,6 +515,7 @@ export async function docxKePdf(buf, { signal, onProgress, decodeImage } = {}) {
         atoms.push({ k: 'word', text: s, ...common, w: wOf(font, size, s) });
       } else if (it.k === 'img') {
         const img = await ambilGambar(it.id);
+        if (it.pos) { ctx.floats?.push({ img, w: it.w, h: it.h, pos: it.pos, crop: it.crop }); continue; }
         atoms.push({ k: 'img', ...common, img, iw: it.w, ih: it.h, crop: it.crop, w: it.w, h: it.h });
       }
     }
@@ -635,14 +645,37 @@ export async function docxKePdf(buf, { signal, onProgress, decodeImage } = {}) {
   /** Tata satu paragraf mulai dari region.y; mengembalikan tinggi (mode ukur) atau menggambar & paginasi. */
   async function tataParagraf(par, region, ops, o) {
     const width = region.w;
-    const ctx = { pageNum: o.pageNum ?? pg?.num ?? 1, pageTotal: o.pageTotal ?? 1 };
+    const ctx = { pageNum: o.pageNum ?? pg?.num ?? 1, pageTotal: o.pageTotal ?? 1, floats: o.measureOnly ? null : [] };
     const atoms = await atomisasi(par, ctx);
-    const lines = barisKan(atoms, par, width);
+    const fr = par.P.frame;
+    const lines = barisKan(atoms, par, fr && fr.w ? Math.min(fr.w, width + 1e4) : width);
     const sp = par.P.sp || {};
-    const before = sp.before || 0, after = sp.after || 0;
+    const before = sp.before || 0;
+    const after = par.P.ctx && o.nextStyle !== undefined && o.nextStyle === par.styleId ? 0 : (sp.after || 0);
     const metrics = lines.map((l) => lineMetrics(l, par));
     const total = metrics.reduce((s, m) => s + m.h, 0);
-    if (o.measureOnly) return before + total + after;
+    if (o.measureOnly) return fr ? 0 : before + total + after;
+    if (!pg) await halamanBaru();
+    const floatOps = (yPara) => {
+      for (const f of ctx.floats) {
+        const pos = f.pos; const S = sect;
+        const ax = (a, rel, wd) => { const base = rel === 'page' ? 0 : S.left; const span = rel === 'page' ? S.w : S.w - S.left - S.right; if (a.off !== null && a.off !== undefined && !a.align) return base + a.off; if (a.align === 'center') return base + (span - wd) / 2; if (a.align === 'right') return base + span - wd; return base; };
+        const ay = (a, rel, ht) => { if (rel === 'paragraph' || rel === 'line') return yPara + (a.off || 0); const base = rel === 'page' ? 0 : S.top; const span = rel === 'page' ? S.h : S.h - S.top - S.bottom; if (a.off !== null && a.off !== undefined && !a.align) return base + a.off; if (a.align === 'center') return base + (span - ht) / 2; if (a.align === 'bottom') return base + span - ht; return base; };
+        const x = ax(pos.h || { off: 0 }, pos.h?.rel, f.w), yy = ay(pos.v || { off: 0 }, pos.v?.rel, f.h);
+        const op = { t: 'img', x, y: yy, w: f.w, h: f.h, img: f.img, crop: f.crop, ph: !f.img };
+        if (pos.behind) pg.ops.unshift(op); else pg.ops.push(op);
+      }
+    };
+    if (fr) {
+      // paragraf berbingkai (framePr) dengan posisi mutlak: tidak memakai alur halaman
+      const S = sect; const w0 = fr.w || (S.w - (fr.x || 0) - 10);
+      const ox = fr.hA === 'page' ? (fr.x ?? 0) : fr.hA === 'margin' ? S.left + (fr.x ?? 0) : S.left + (fr.x ?? 0);
+      const oy = fr.vA === 'page' ? (fr.y ?? 0) : fr.vA === 'margin' ? S.top + (fr.y ?? 0) : y + (fr.y ?? 0);
+      let yy = oy;
+      for (let k = 0; k < lines.length; k++) { gambarBaris(lines[k], ox + lines[k].x0, yy, metrics[k], par, pg.ops, w0, k < lines.length - 1 && !lines[k].brk, ctx); yy += metrics[k].h; }
+      floatOps(oy);
+      return 0;
+    }
 
     let startNewPage = false;
     if (par.P.pageBreakBefore) startNewPage = true;
@@ -653,6 +686,7 @@ export async function docxKePdf(buf, { signal, onProgress, decodeImage } = {}) {
     else if (!pg) await halamanBaru();
 
     let idx = 0;
+    const yStartPara = y + spaceBefore;
     // keepNext: perlu muat bersama blok berikutnya
     if (!o.tableCell && par.P.keepNext && o.lookahead) {
       const need = spaceBefore + (par.P.keepLines ? total : metrics.slice(0, Math.min(2, metrics.length)).reduce((s, m) => s + m.h, 0)) + o.lookahead;
@@ -694,7 +728,7 @@ export async function docxKePdf(buf, { signal, onProgress, decodeImage } = {}) {
       idx += take; first = false;
       if (idx < lines.length) await halamanBaru();
     }
-    // ruang setelah; bila lines kosong (paragraf kosong) tinggi sudah dari lineMetrics
+    if (ctx.floats.length) floatOps(yStartPara);
     y += after;
     return 0;
   }
@@ -812,7 +846,7 @@ export async function docxKePdf(buf, { signal, onProgress, decodeImage } = {}) {
           if (nx?.t === 'p') { const m = await tataParagraf(nx, region, null, { measureOnly: true, pageNum: pg?.num ?? 1 }); look = Math.min(m, (nx.rBase.size || DEFAULT_SIZE) * 3.2); }
           else look = 40;
         }
-        await tataParagraf(b, region, ops, { ...o, prevCtx: prev, lookahead: look });
+        await tataParagraf(b, region, ops, { ...o, prevCtx: prev, lookahead: look, nextStyle: list[i + 1]?.t === 'p' ? list[i + 1].styleId : null });
         prev = { styleId: b.styleId };
         if (b.sect && !o.tableCell && b !== list[list.length - 1] || (b.sect && !o.tableCell)) { await akhiriSection(b.sect); }
       } else if (b.t === 'tbl') { await tataTabel(b, region, ops, o); prev = null; }
@@ -852,7 +886,7 @@ export async function docxKePdf(buf, { signal, onProgress, decodeImage } = {}) {
     if (b.t === 'p') {
       let look = 0;
       if (b.P.keepNext) { const nx = blocks[i + 1]; if (nx?.t === 'p') { const m = await tataParagraf(nx, region(), null, { measureOnly: true, pageNum: pg.num }); look = Math.min(m, (nx.rBase.size || DEFAULT_SIZE) * 3.2); } else look = 40; }
-      await tataParagraf(b, region(), pg.ops, { lookahead: look, prevCtx: i > 0 && blocks[i - 1].t === 'p' ? { styleId: blocks[i - 1].styleId } : null });
+      await tataParagraf(b, region(), pg.ops, { lookahead: look, nextStyle: blocks[i + 1]?.t === 'p' ? blocks[i + 1].styleId : null, prevCtx: i > 0 && blocks[i - 1].t === 'p' ? { styleId: blocks[i - 1].styleId } : null });
       if (b.sect) {
         si++;
         const nextType = sectList[Math.min(si, sectList.length - 1)].type;

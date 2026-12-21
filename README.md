@@ -2,7 +2,7 @@
 
 Toolbox PDF yang berjalan **sepenuhnya di browser**. Statis (HTML + CSS + JavaScript ES modules), tanpa build step, tanpa server, tanpa akun — siap di-host di **GitHub Pages**.
 
-## Tampilan (v1.6)
+## Tampilan (v1.7)
 
 - **Logo** dari lembar desain pemilik (dokumen + M + F), palet Obsidian `#0D0C0A` · Champagne `#D1B46A` · Alabaster `#F2EFE9`; ikon di `assets/favicon.svg`.
 - **Animasi AL-HAZA (setelah loading selesai):** logo dipotong dari desain pemilik menjadi huruf transparan (`assets/brand/`): A-L-◆-H-A-Z-A menggelembung satu per satu dengan pantulan dan cahaya emas, garis berlian tergambar, PRODUCTION terbuka dari tengah, lalu *by Zainal Parhan* muncul dengan efek glitch/error (RGB-split + scanline) sebelum stabil, ditutup kilau, sapuan cahaya, dan berkas sinar diagonal. Ketuk/tekan tombol apa saja untuk melewati. Pengaturan → Penampilan → *Animasi pembuka*: Selalu / Sekali per sesi / Mati; otomatis dilewati bila animasi dimatikan atau perangkat meminta gerak dikurangi.
@@ -11,7 +11,7 @@ Toolbox PDF yang berjalan **sepenuhnya di browser**. Statis (HTML + CSS + JavaSc
 - **Pengaturan → Penampilan:** tema (gelap/terang/sistem), 6 warna aksen, kepadatan, ukuran huruf, sudut, huruf judul, animasi (penuh/tenang/mati), latar. Tersimpan di browser dan dipasang sebelum halaman tergambar (tanpa kilatan).
 - **Pratinjau sebelum eksekusi:** di setiap fitur ada panel *Sebelum | Sesudah* — operasi yang sama dijalankan pada file pertama (tanpa menyimpan apa pun) dan halaman hasilnya ditampilkan, dengan navigasi halaman. Otomatis untuk file kecil; file besar / proses berat memakai tombol *Perbarui pratinjau*.
 - **Pembuat & kontak:** kartu "Zainal Parhan" di menu logo dan halaman Tentang, dengan tombol chat WhatsApp (`js/core/author.js`).
-- Uji browser opsional: `node tests/e2e-ui.cjs`, `tests/e2e-preview.cjs`, `tests/e2e-intro.cjs` (butuh Playwright dan server statis di port 8765).
+- Uji browser opsional: `node tests/e2e-ui.cjs`, `tests/e2e-preview.cjs`, `tests/e2e-intro.cjs`, `tests/e2e-docx.cjs`, `tests/e2e-convert.cjs` (mengukur kemiripan teks & jumlah halaman sebelum/sesudah konversi) (butuh Playwright dan server statis di port 8765).
 
 ## Fitur
 
@@ -34,7 +34,11 @@ Toolbox PDF yang berjalan **sepenuhnya di browser**. Statis (HTML + CSS + JavaSc
 
 **Word → PDF (v1.6):** file `.docx` kini dikonversi dengan mesin tata letak sendiri (`js/core/docx-pdf.js`) yang membaca gaya, penomoran, tabel, gambar, margin, header/footer & nomor halaman. Pada contoh nyata (proposal 19 halaman, Times New Roman, spasi 1,5, rata kiri-kanan, logo) hasilnya 19 halaman dengan posisi baris sangat dekat dengan render LibreOffice. Batas jujur: hanya font standar PDF (Times/Helvetica/Courier; font lain dipetakan ke yang terdekat sehingga pemenggalan baris bisa sedikit berbeda), tanpa aksara non-Latin, kotak teks/bentuk/rumus/catatan kaki tidak digambar. Bila `.docx` gagal dibaca, otomatis jatuh ke mode isi-saja dengan catatan. **Pratinjau** kini menampilkan halaman asli Word di sisi "Sebelum" (dan Excel/PowerPoint/teks sebagai tampilan isi).
 
-**Jujur soal konversi Office lainnya:** file Word/Excel/PowerPoint/ODF (selain Word → PDF) dibuat ulang dari *isi* (teks, judul, tabel, gambar); tata letak, font, dan gaya asli tidak ikut. Format lama .doc/.xls/.ppt tidak didukung (pakai .docx/.xlsx/.pptx/.rtf). PDF scan → Word menjadi gambar (tanpa OCR). PDF → PowerPoint = satu slide gambar per halaman. Hasil diuji terbuka di LibreOffice, python-docx, openpyxl, dan python-pptx; belum diuji di Microsoft Office sungguhan.
+**PDF → Word, tata letak persis (v1.7):** `js/core/pdf-docx.js`. Tiap halaman PDF menjadi satu halaman Word seukuran aslinya; teks menjadi bingkai per baris di posisi mutlak (font, ukuran, tebal/miring, warna), sedangkan gambar, garis, kotak, dan warna latar digabung menjadi satu gambar latar per halaman (dirender tanpa teks). Pada uji PDF 19 halaman (cover + logo + teks justify) hasilnya 19 halaman dengan teks 100% sama dan posisi nyaris identik di render LibreOffice. Pilihan lain: *Teks mengalir* (mudah diedit, tata letak sederhana). Batas jujur: teks diedit per baris (bukan paragraf yang mengalir), font dipetakan ke Times/Arial/Courier atau nama font yang dikenali (jika font tidak terpasang di komputer pembuka, tampilan bisa bergeser), teks diputar tidak didukung, PDF scan menjadi gambar (tanpa OCR), dan belum diuji di Microsoft Word sungguhan.
+
+**PowerPoint → PDF (v1.7):** `js/core/pptx-pdf.js` — satu halaman per slide, posisi bentuk/teks, ukuran & warna huruf, poin, gambar, tabel, dan warna latar. Tanpa gradien, bayangan, grafik, SmartArt, dan animasi. **Excel/CSV → PDF:** tabel dengan garis, judul kolom berwarna, angka rata kanan, kolom disesuaikan isi, halaman landscape bila kolom banyak; rumus sederhana tanpa nilai tersimpan dihitung (+ − × ÷, SUM, AVERAGE, MIN, MAX, COUNT).
+
+**Jujur soal konversi Office lainnya:** ODT/ODS/ODP → PDF, dan semua konversi *ke* Word/Excel/PowerPoint dari format Office lain, dibuat ulang dari *isi* (teks, judul, tabel, gambar); tata letak, font, dan gaya asli tidak ikut. Format lama .doc/.xls/.ppt tidak didukung (pakai .docx/.xlsx/.pptx/.rtf). PDF → PowerPoint = satu slide gambar per halaman. Hasil diuji terbuka di LibreOffice, python-docx, openpyxl, dan python-pptx; belum diuji di Microsoft Office sungguhan.
 
 ## Mengaktifkan impor Google Drive (wajib sekali, oleh pemilik situs)
 

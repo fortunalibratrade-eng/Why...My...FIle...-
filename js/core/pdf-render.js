@@ -125,6 +125,76 @@ export async function bukaPdf(buffer, nama) {
       page.cleanup();
       return out.replace(/\n{3,}/g, '\n\n').trim();
     },
+    /**
+     * Ekstrak tata letak satu halaman untuk konversi PDF→Word "persis":
+     * teks per baris (posisi, ukuran, huruf tebal/miring, warna) + gambar latar berisi semua yang BUKAN teks
+     * (gambar, garis, kotak, warna latar) dirender dengan operasi teks disaring.
+     */
+    async layoutHalaman(n, { dpi = 144 } = {}) {
+      const pdfjs = await muatPdfjs();
+      const page = await doc.getPage(n);
+      const vp1 = page.getViewport({ scale: 1 });
+      const W = vp1.width, H = vp1.height;
+      const opl = await page.getOperatorList();
+      const O = pdfjs.OPS; const TXT = new Set([O.showText, O.showSpacedText, O.nextLineShowText, O.nextLineSetSpacingShowText]);
+      const skip = new Set(); opl.fnArray.forEach((f, i) => { if (TXT.has(f)) skip.add(i); });
+      const tc = await page.getTextContent();
+      const finfo = {};
+      for (const [id, st] of Object.entries(tc.styles || {})) {
+        let f = null; try { f = page.commonObjs.has(id) ? page.commonObjs.get(id) : null; } catch { /* belum siap */ }
+        const nm = f?.name || ''; finfo[id] = { family: st.fontFamily || '', name: nm, bold: !!f?.bold || /bold|black|heavy|semibold|demi/i.test(nm), italic: !!f?.italic || /italic|oblique/i.test(nm) };
+      }
+      const sc = Math.min(dpi / 72, Math.sqrt(MAKS_PIKSEL / (W * H)));
+      const vp = page.getViewport({ scale: sc });
+      const cw = Math.max(1, Math.floor(vp.width)), ch = Math.max(1, Math.floor(vp.height));
+      const mk = () => { const c = document.createElement('canvas'); c.width = cw; c.height = ch; const x = c.getContext('2d', { alpha: false, willReadFrequently: true }); x.fillStyle = '#fff'; x.fillRect(0, 0, cw, ch); return [c, x]; };
+      const [cA, xA] = mk(); const [cB, xB] = mk();
+      await page.render({ canvasContext: xA, canvas: cA, viewport: vp, operationsFilter: (i) => !skip.has(i) }).promise;
+      await page.render({ canvasContext: xB, canvas: cB, viewport: vp }).promise;
+      const dA = xA.getImageData(0, 0, cw, ch).data, dB = xB.getImageData(0, 0, cw, ch).data;
+      let inked = false;
+      for (let i = 0; i < dA.length; i += 28) if (dA[i] < 246 || dA[i + 1] < 246 || dA[i + 2] < 246) { inked = true; break; }
+      let bg = null;
+      if (inked) {
+        let blob = await new Promise((r) => cA.toBlob(r, 'image/png'));
+        let type = 'png';
+        if (blob.size > 1_800_000) { blob = await new Promise((r) => cA.toBlob(r, 'image/jpeg', 0.88)); type = 'jpeg'; }
+        bg = { type, bytes: new Uint8Array(await blob.arrayBuffer()) };
+      }
+      // warna teks: piksel yang paling berbeda antara render penuh dan render tanpa teks
+      const warna = (x0, y0, x1, y1) => {
+        x0 = Math.max(0, Math.floor(x0 * sc)); x1 = Math.min(cw, Math.ceil(x1 * sc)); y0 = Math.max(0, Math.floor(y0 * sc)); y1 = Math.min(ch, Math.ceil(y1 * sc));
+        let best = 0, col = '000000';
+        for (let y = y0; y < y1; y++) for (let x = x0; x < x1; x++) {
+          const i = (y * cw + x) * 4; const d = Math.abs(dA[i] - dB[i]) + Math.abs(dA[i + 1] - dB[i + 1]) + Math.abs(dA[i + 2] - dB[i + 2]);
+          if (d > best) { best = d; col = [dB[i], dB[i + 1], dB[i + 2]].map((v) => v.toString(16).padStart(2, '0')).join(''); }
+        }
+        return best > 60 ? col : '000000';
+      };
+      // kumpulkan item → baris
+      const lines = [];
+      for (const it of tc.items) {
+        if (!('str' in it) || !it.str || !it.transform) continue;
+        const [a, b, , d, e, f] = it.transform;
+        const size = Math.hypot(a, b) || Math.abs(d) || 10;
+        if (Math.abs(b) > Math.abs(a) * 0.15) continue; // teks diputar: tidak didukung
+        const [x, y] = vp1.convertToViewportPoint(e, f);
+        const fi = finfo[it.fontName] || {};
+        const run = { text: it.str, size, x, w: it.width, bold: fi.bold, italic: fi.italic, name: fi.name, family: fi.family };
+        let line = null;
+        for (let k = lines.length - 1; k >= Math.max(0, lines.length - 8); k--) {
+          const L = lines[k];
+          if (Math.abs(L.y - y) < size * 0.3 && x >= L.end - 1.5 && x - L.end < size * 1.8) { line = L; break; }
+        }
+        if (!line) { line = { y, x, end: x, runs: [], size }; lines.push(line); }
+        const gap = x - line.end;
+        if (line.runs.length && gap > size * 0.12 && !/\s$/.test(line.runs[line.runs.length - 1].text) && !/^\s/.test(run.text)) { run.text = ' ' + run.text; run.x = line.end; run.w += gap; }
+        line.runs.push(run); line.end = x + it.width; line.size = Math.max(line.size, size);
+      }
+      for (const L of lines) for (const r of L.runs) { r.color = warna(r.x, L.y - r.size * 0.85, r.x + r.w, L.y + r.size * 0.25); }
+      page.cleanup(); cA.width = cA.height = cB.width = cB.height = 0;
+      return { w: W, h: H, lines, bg };
+    },
     async destroy() { canvas.width = canvas.height = 0; await task.destroy(); },
   };
 }

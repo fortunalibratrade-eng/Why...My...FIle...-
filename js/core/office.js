@@ -276,6 +276,40 @@ export async function bacaDocx(buf, nama = 'dokumen.docx') {
 }
 function trimBlok(b) { while (b.length && b[b.length - 1].t === 'p' && !b[b.length - 1].text.trim()) b.pop(); return b; }
 
+/** Hitung rumus sederhana yang tidak punya nilai tersimpan (+ - * / ( ) , SUM/AVERAGE/MIN/MAX/COUNT, referensi sel). Tanpa eval. */
+function hitungRumus(rows, pending) {
+  const cache = new Map();
+  const cellVal = (ci, rn) => { const k = rn + ':' + ci; if (cache.has(k)) return cache.get(k); const p = pending.find((q) => q.ri === undefined && q.rn === rn && q.ci === ci); let v; if (p) { cache.set(k, 0); v = evalF(p.f); } else { const raw = rows[rn - 1]?.[ci]; v = raw === '' || raw === undefined ? 0 : Number(raw); if (Number.isNaN(v)) v = 0; } cache.set(k, v); return v; };
+  const rng = (a, b) => { const ra = /^\$?([A-Z]+)\$?(\d+)$/.exec(a), rb = /^\$?([A-Z]+)\$?(\d+)$/.exec(b); const out = []; if (!ra || !rb) return out; const c0 = colIndex(ra[1] + '1'), c1 = colIndex(rb[1] + '1'), r0 = +ra[2], r1 = +rb[2]; for (let r = Math.min(r0, r1); r <= Math.max(r0, r1); r++) for (let c = Math.min(c0, c1); c <= Math.max(c0, c1); c++) out.push(cellVal(c, r)); return out; };
+  function evalF(f) {
+    const tk = f.replace(/\s+/g, '').match(/\$?[A-Z]+\$?\d+:\$?[A-Z]+\$?\d+|\$?[A-Z]+\$?\d+|[A-Z]+(?=\()|\d+\.?\d*(?:[eE][-+]?\d+)?|[-+*/(),^]/g) || [];
+    let i = 0;
+    const peek = () => tk[i], next = () => tk[i++];
+    const prim = () => {
+      const t = next();
+      if (t === undefined) throw new Error('rumus');
+      if (t === '(') { const v = expr(); next(); return v; }
+      if (t === '-') return -prim(); if (t === '+') return prim();
+      if (/^\d/.test(t)) return parseFloat(t);
+      if (/^[A-Z]+$/.test(t) && peek() === '(') {
+        next(); const args = [];
+        while (peek() !== ')' && peek() !== undefined) { if (peek() === ',') { next(); continue; } if (/:/.test(peek())) { const [a, b] = next().split(':'); args.push(...rng(a, b)); } else args.push(expr()); }
+        next();
+        switch (t) { case 'SUM': return args.reduce((a, b) => a + b, 0); case 'AVERAGE': return args.length ? args.reduce((a, b) => a + b, 0) / args.length : 0; case 'MIN': return Math.min(...args); case 'MAX': return Math.max(...args); case 'COUNT': return args.length; case 'ABS': return Math.abs(args[0]); case 'ROUND': return +args[0].toFixed(args[1] || 0); default: throw new Error('fungsi'); }
+      }
+      const m = /^\$?([A-Z]+)\$?(\d+)$/.exec(t); if (m) return cellVal(colIndex(m[1] + '1'), +m[2]);
+      throw new Error('rumus');
+    };
+    const pow = () => { let v = prim(); while (peek() === '^') { next(); v = v ** prim(); } return v; };
+    const term = () => { let v = pow(); while (peek() === '*' || peek() === '/') v = next() === '*' ? v * pow() : v / pow(); return v; };
+    const expr = () => { let v = term(); while (peek() === '+' || peek() === '-') v = next() === '+' ? v + term() : v - term(); return v; };
+    const r = expr(); return i >= tk.length ? r : (() => { throw new Error('rumus'); })();
+  }
+  for (const p of pending) {
+    try { const v = evalF(p.f); if (Number.isFinite(v)) { rows[p.rn - 1] ??= []; while (rows[p.rn - 1].length < p.ci) rows[p.rn - 1].push(''); rows[p.rn - 1][p.ci] = String(+v.toFixed(10)); } } catch { /* rumus tak dikenal: biarkan kosong */ }
+  }
+}
+
 export async function bacaXlsx(buf, nama = 'tabel.xlsx') {
   const zip = await bukaZip(buf, nama);
   const wb = zip.file('xl/workbook.xml');
@@ -291,7 +325,7 @@ export async function bacaXlsx(buf, nama = 'tabel.xlsx') {
     let path = target[rid] || ''; path = path.startsWith('/') ? path.slice(1) : 'xl/' + path;
     const sf = zip.file(path); if (!sf) continue;
     const sx = await sf.async('string');
-    const rows = [];
+    const rows = []; const pending = [];
     for (const r of sx.matchAll(/<row\b[^>]*?(?:\/>|>([\s\S]*?)<\/row>)/g)) {
       const rn = +(/\br="(\d+)"/.exec(r[0])?.[1] || rows.length + 1);
       const cells = [];
@@ -303,10 +337,13 @@ export async function bacaXlsx(buf, nama = 'tabel.xlsx') {
         else if (t === 'inlineStr') v = teksDari(inner, 't');
         else v = xmlDec(/<v>([\s\S]*?)<\/v>/.exec(inner)?.[1] ?? '');
         cells[colIndex(ref + '1')] = v;
+        const fm = /<f\b[^>]*>([\s\S]*?)<\/f>/.exec(inner);
+        if (fm && v === '') pending.push({ rn, ci: colIndex(ref + '1'), f: xmlDec(fm[1]) });
       }
       while (rows.length < rn - 1) rows.push([]);
       rows[rn - 1] = Array.from(cells, (x) => x ?? '');
     }
+    if (pending.length) hitungRumus(rows, pending);
     while (rows.length && rows[rows.length - 1].every((x) => x === '')) rows.pop();
     sheets.push({ name, rows });
   }
@@ -379,7 +416,8 @@ export async function blokKePdf(blok, { ukuran = 11 } = {}) {
   const L = globalThis.PDFLib;
   const d = await L.PDFDocument.create();
   const F = await d.embedFont(L.StandardFonts.Helvetica), FB = await d.embedFont(L.StandardFonts.HelveticaBold), FM = await d.embedFont(L.StandardFonts.Courier);
-  const PW = 595.28, PH = 841.89, M = 56, W = PW - 2 * M;
+  const wide = blok.some((x) => x.t === 'table' && Math.max(0, ...x.rows.map((r) => r.length)) > 7);
+  const PW = wide ? 841.89 : 595.28, PH = wide ? 595.28 : 841.89, M = 48, W = PW - 2 * M;
   let page = d.addPage([PW, PH]), y = PH - M, diganti = 0;
   const baru = () => { page = d.addPage([PW, PH]); y = PH - M; };
   const need = (h) => { if (y - h < M) baru(); };
@@ -407,12 +445,46 @@ export async function blokKePdf(blok, { ukuran = 11 } = {}) {
     if (b.t === 'pb') { baru(); continue; }
     if (b.t === 'h') { y -= 6; tulis(b.text, FB, [0, 18, 15, 13][Math.min(3, b.level || 1)], 24); y -= 2; continue; }
     if (b.t === 'table') {
-      const n = Math.max(1, ...b.rows.map((r) => r.length)), cw = Math.max(6, Math.min(30, Math.floor((W / (9 * 0.6) - n) / n)));
-      for (const r of b.rows) {
-        const cells = Array.from({ length: n }, (_, i) => { const v = bersihWinAnsi(String(r[i] ?? '').replace(/\n/g, ' ')); diganti += v.diganti; return v.text.length > cw ? v.text.slice(0, cw - 1) + '…' : v.text.padEnd(cw); });
-        need(12); y -= 12; page.drawText(cells.join(' ').replace(/…/g, '.'), { x: M, y, size: 9, font: FM, color: L.rgb(0.1, 0.1, 0.1) });
+      const n = Math.max(1, ...b.rows.map((r) => r.length)), fs = n > 10 ? 7.5 : 9, pad = 3.5, lead = fs * 1.3;
+      const txt = b.rows.map((r) => Array.from({ length: n }, (_, i) => { const v = bersihWinAnsi(String(r[i] ?? '')); diganti += v.diganti; return v.text; }));
+      // lebar kolom: sebanding dengan isi (kata terpanjang ≤ lebar ≤ isi terpanjang), lalu diskalakan ke lebar halaman
+      const lw = (t, f) => f.widthOfTextAtSize(t, fs);
+      const minW = [], natW = [];
+      for (let c = 0; c < n; c++) {
+        let mn = 14, nt = 14;
+        txt.forEach((r, ri) => { const f = ri === 0 ? FB : F; const t = r[c]; nt = Math.max(nt, lw(t.replace(/\s+/g, ' '), f)); for (const w of t.split(/\s+/)) mn = Math.max(mn, Math.min(lw(w, f), 90)); });
+        minW.push(mn + 2 * pad + 1); natW.push(nt + 2 * pad + 1);
       }
-      y -= 8; continue;
+      let cols = natW.slice(); const tot = () => cols.reduce((x, y2) => x + y2, 0);
+      if (tot() > W) {
+        const extra = W - minW.reduce((x, y2) => x + y2, 0);
+        if (extra <= 0) cols = minW.map((m) => (m * W) / minW.reduce((x, y2) => x + y2, 0));
+        else { const room = natW.map((v, i) => v - minW[i]); const rs = room.reduce((x, y2) => x + y2, 0) || 1; cols = minW.map((m, i) => m + (room[i] * extra) / rs); }
+      }
+      const x0 = M, num = (t) => /^[-+]?[\d.,]+%?$/.test(t.trim());
+      const grid = L.rgb(0.62, 0.62, 0.62);
+      const drawRow = (r, ri, hdr) => {
+        const f = ri === 0 || hdr ? FB : F;
+        const cells = r.map((t, c) => wrap(t, f, fs, cols[c] - 2 * pad));
+        const h = Math.max(...cells.map((l) => l.length)) * lead + 2 * pad - 2;
+        return { cells, h, f };
+      };
+      const draw = (row, ri) => {
+        need(row.h); const top = y; y -= row.h;
+        let x = x0;
+        for (let c = 0; c < n; c++) {
+          if (ri === 0) page.drawRectangle({ x, y, width: cols[c], height: row.h, color: L.rgb(0.93, 0.92, 0.88) });
+          page.drawRectangle({ x, y, width: cols[c], height: row.h, borderColor: grid, borderWidth: 0.5 });
+          row.cells[c].forEach((ln, li) => { if (!ln) return; const tw2 = row.f.widthOfTextAtSize(ln, fs); const tx = num(txt[ri][c]) && ri > 0 ? x + cols[c] - pad - tw2 : x + pad; page.drawText(ln, { x: tx, y: top - pad - fs * 0.9 - li * lead + 1, size: fs, font: row.f, color: L.rgb(0.1, 0.1, 0.1) }); });
+          x += cols[c];
+        }
+      };
+      const rows = txt.map((r, ri) => drawRow(r, ri));
+      for (let ri = 0; ri < rows.length; ri++) {
+        if (ri > 0 && y - rows[ri].h < M) { baru(); if (rows.length > 1) draw(rows[0], 0); }
+        draw(rows[ri], ri);
+      }
+      y -= 10; continue;
     }
     if (b.t === 'img') {
       const img = b.type === 'png' ? await d.embedPng(b.bytes) : await d.embedJpg(b.bytes);

@@ -2,7 +2,7 @@
 import { html } from '../core/utils.js';
 import { mountTool, namaBaru } from './kit.js';
 import * as O from '../core/office.js';
-import { EXT, SEMUA, keBlok, keBerkasPdf, keTabel, keSlide } from '../core/convert.js';
+import { EXT, SEMUA, extOf, keBlok, keBerkasPdf, pdfKeDocxPersis, keTabel, keSlide } from '../core/convert.js';
 import { PdfError } from '../core/pdf-ops.js';
 
 const MIME = {
@@ -17,7 +17,7 @@ const info = (c) => (c.length ? c.join(' ') : undefined);
 
 export const mountToPdf = (root) => mountTool(root, {
   overline: 'Convert ke PDF', title: ['Semua file ', 'ke PDF', ''], icon: 'merge', runLabel: 'Ubah ke PDF', history: 'Convert ke PDF', zipName: 'konversi_pdf.zip',
-  intro: 'Ubah gambar, teks, CSV, HTML, Word, Excel, PowerPoint, dan OpenDocument menjadi PDF. File Word (.docx) dibuat semirip aslinya: font, rata teks, spasi, daftar, tabel, gambar, margin, dan nomor halaman. Format lain dipindahkan isinya (teks, judul, tabel, gambar). Font di PDF memakai Times/Helvetica/Courier terdekat dan hanya aksara Latin yang didukung. Lihat pratinjau sebelum menjalankan.',
+  intro: 'Ubah gambar, teks, CSV, HTML, Word, Excel, PowerPoint, dan OpenDocument menjadi PDF. File Word (.docx) dibuat semirip aslinya: font, rata teks, spasi, daftar, tabel, gambar, margin, dan nomor halaman. PowerPoint (.pptx) menjadi satu halaman per slide dengan posisi, gambar, dan warna sesuai aslinya. Format lain dipindahkan isinya (teks, judul, tabel dengan garis, gambar). Font di PDF memakai Times/Helvetica/Courier terdekat dan hanya aksara Latin yang didukung. Lihat pratinjau sebelum menjalankan.',
   exts: SEMUA.filter((e) => !EXT.pdf.includes(e)), multi: true,
   options: () => html`<div class="field"><label for="oMode">Hasil</label><select class="input" id="oMode"><option value="terpisah">Satu PDF per file</option><option value="satu">Gabungkan semuanya jadi satu PDF</option></select></div>`,
   read: (r) => ({ mode: val(r, '#oMode') }),
@@ -42,11 +42,15 @@ export const mountToPdf = (root) => mountTool(root, {
 
 export const mountToWord = (root) => mountTool(root, {
   overline: 'Convert ke Word', title: ['Semua file ', 'ke Word', ''], icon: 'rename', runLabel: 'Ubah ke Word', history: 'Convert ke Word', zipName: 'konversi_word.zip',
-  intro: 'Ubah PDF, gambar, teks, CSV, HTML, Excel, PowerPoint, atau OpenDocument menjadi .docx, .odt, atau .rtf yang bisa diedit. Yang dipindahkan: teks, judul, tabel, dan gambar. PDF hasil scan disisipkan sebagai gambar (OCR belum tersedia). Format .doc lama tidak bisa dibuat; gunakan .docx atau .rtf — keduanya terbuka di Word.',
+  intro: 'Ubah PDF, gambar, teks, CSV, HTML, Excel, PowerPoint, atau OpenDocument menjadi .docx, .odt, atau .rtf yang bisa diedit. Untuk PDF ada dua mode: tata letak persis (posisi, font, warna, dan gambar sama dengan PDF; teks tetap bisa diedit per baris) atau teks mengalir (mudah diedit, tata letak sederhana). Format lain: yang dipindahkan teks, judul, tabel, dan gambar. PDF hasil scan disisipkan sebagai gambar (OCR belum tersedia). Format .doc lama tidak bisa dibuat; gunakan .docx atau .rtf — keduanya terbuka di Word.',
   exts: SEMUA, multi: true, perItem: true,
-  options: () => fmtSel([['docx', 'Word (.docx)'], ['odt', 'OpenDocument Text (.odt)'], ['rtf', 'Rich Text (.rtf) — teks saja']], 'docx'),
-  read: (r) => ({ fmt: val(r, '#oFmt') }),
+  options: () => html`${fmtSel([['docx', 'Word (.docx)'], ['odt', 'OpenDocument Text (.odt)'], ['rtf', 'Rich Text (.rtf) — teks saja']], 'docx')}<div class="field"><label for="oLay">Untuk file PDF</label><select class="input" id="oLay"><option value="persis" selected>Tata letak persis (posisi sama dengan PDF) — .docx</option><option value="alur">Teks mengalir (mudah diedit, tata letak sederhana)</option></select></div>`,
+  read: (r) => ({ fmt: val(r, '#oFmt'), lay: val(r, '#oLay') }),
   run: wrapErr(async ({ item, opts, onProgress, signal, used }) => {
+    if (opts.fmt === 'docx' && opts.lay === 'persis' && extOf(item.name) === 'pdf') {
+      const r = await pdfKeDocxPersis(item.file, { signal, onProgress });
+      return [{ name: namaBaru(item.name, '.docx', used), bytes: r.bytes, mime: MIME.docx, meta: info([`${r.halaman} halaman`, ...r.catatan]) }];
+    }
     const { blok, catatan } = await keBlok(item.file, { signal, onProgress });
     if (!blok.length) throw new PdfError(`"${item.name}" tidak berisi konten.`);
     const bytes = opts.fmt === 'docx' ? await O.buatDocx(blok) : opts.fmt === 'odt' ? await O.buatOdt(blok) : O.buatRtf(blok);

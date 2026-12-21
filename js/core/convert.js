@@ -203,6 +203,13 @@ async function keRasterPng(bytes) {
 
 /** Satu file apa pun → PDF. .docx memakai mesin tata letak setia (font, rata teks, spasi, gambar, tabel, margin). */
 export async function keBerkasPdf(file, { signal, onProgress } = {}) {
+  if (extOf(file.name) === 'pptx') {
+    try {
+      const { pptxKePdf } = await import('./pptx-pdf.js');
+      const r = await pptxKePdf(await bytes(file), { onProgress });
+      return { bytes: r.bytes, halaman: r.halaman, diganti: r.diganti, catatan: r.catatan.filter((c) => !/non-Latin/.test(c)), setia: true };
+    } catch (e) { if (e?.name === 'AbortError') throw e; /* jatuh ke mode isi */ }
+  }
   if (extOf(file.name) === 'docx') {
     try {
       const { docxKePdf } = await import('./docx-pdf.js');
@@ -220,4 +227,25 @@ export async function keBerkasPdf(file, { signal, onProgress } = {}) {
   if (!blok.length) throw new O.OfficeError(`"${file.name}" tidak berisi konten.`);
   const r = await O.blokKePdf(blok);
   return { bytes: r.bytes, halaman: r.halaman, diganti: r.diganti, catatan, setia: false };
+}
+
+/** PDF → .docx dengan tata letak persis (lihat pdf-docx.js). */
+export async function pdfKeDocxPersis(file, { signal, onProgress } = {}) {
+  const { buatDocxPersis } = await import('./pdf-docx.js');
+  const p = await bukaPdf(await file.arrayBuffer(), file.name);
+  const pages = []; let adaTeks = 0;
+  try {
+    for (let i = 1; i <= p.numPages; i++) {
+      if (signal?.aborted) throw new O.OfficeError('Dibatalkan.');
+      onProgress?.((i - 1) / p.numPages * 0.9, `Halaman ${i}/${p.numPages}`);
+      const pg = await p.layoutHalaman(i);
+      adaTeks += pg.lines.length; pages.push(pg);
+      await new Promise((r) => setTimeout(r, 0));
+    }
+  } finally { await p.destroy(); }
+  const { bytes: out, teks } = await buatDocxPersis(pages);
+  const catatan = [];
+  if (!adaTeks) catatan.push('PDF ini tidak berisi teks (hasil scan): halamannya disisipkan sebagai gambar; OCR belum tersedia.');
+  else catatan.push('Teks bisa diedit per baris; gambar, garis, dan warna latar menjadi satu gambar latar per halaman.');
+  return { bytes: out, halaman: pages.length, catatan, teks };
 }
