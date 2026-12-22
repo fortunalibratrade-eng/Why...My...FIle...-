@@ -65,10 +65,12 @@ html.reveal-on:not(.intro-done) #boot .boot-in, html.reveal-on:not(.intro-done) 
 .rv-orb { position: absolute; left: 50%; top: 50%; width: 34%; aspect-ratio: 1; margin: -17% 0 0 -17%; border-radius: 50%; opacity: 0; transform: scale(0);
   background: radial-gradient(circle at 34% 28%, rgba(255,255,255,.55), rgba(120,165,230,.28) 28%, rgba(20,34,56,.55) 62%, rgba(6,10,16,.85) 100%);
   box-shadow: inset 0 0 28px rgba(140,190,255,.65), 0 0 60px rgba(110,170,255,.55), 0 0 140px rgba(110,170,255,.25); animation: rvOrb 2s .35s cubic-bezier(.3,.7,.2,1) forwards; }
-@keyframes rvOrb { 0% { opacity: 0; transform: scale(0); } 12% { opacity: 1; transform: scale(.12); } 70% { opacity: 1; transform: scale(2.6); } 100% { opacity: 0; transform: scale(4.2); } }
-.rv-ring { position: absolute; left: 50%; top: 50%; width: 34%; aspect-ratio: 1; margin: -17% 0 0 -17%; border-radius: 50%; border: 1.5px solid rgba(190,215,255,.55); opacity: 0; transform: scale(.1); box-shadow: 0 0 18px rgba(130,180,255,.35), inset 0 0 18px rgba(130,180,255,.2); }
-.rv-ring.r1 { animation: rvRing 2.2s .9s ease-out forwards; } .rv-ring.r2 { animation: rvRing 2.4s 1.3s ease-out forwards; } .rv-ring.r3 { animation: rvRing 2.6s 1.7s ease-out forwards; }
-@keyframes rvRing { 0% { opacity: 0; transform: scale(.1); } 15% { opacity: .9; } 100% { opacity: 0; transform: scale(5.5); } }
+@keyframes rvOrb { 0% { opacity: 0; transform: scale(0); } 12% { opacity: 1; transform: scale(.12); } 45% { opacity: .9; transform: scale(.7); } 100% { opacity: 0; transform: scale(1.5); } }
+.rv-ring { position: absolute; left: 50%; top: 50%; width: 0; height: 0; border-radius: 50%; opacity: 0; transform: translate(-50%, -50%); pointer-events: none; mix-blend-mode: screen; will-change: width, height, opacity;
+  border: 1.5px solid rgba(215,232,255,.75);
+  box-shadow: 0 0 14px rgba(120,170,255,.35), inset 0 0 22px rgba(120,170,255,.22), 0 0 0 7px rgba(150,190,255,.07), inset 0 0 0 9px rgba(150,190,255,.06);
+  animation: rvRing 3.6s calc(.45s + var(--k) * .26s) cubic-bezier(.15,.5,.25,1) forwards; }
+@keyframes rvRing { 0% { opacity: 0; width: 2%; height: 2%; } 6% { opacity: .9; } 60% { opacity: .35; } 100% { opacity: 0; width: 240%; height: 240%; border-width: .5px; } }
 .rv-mask { position: absolute; inset: 0; clip-path: circle(0% at 50% 50%); animation: rvMask 1.9s .75s cubic-bezier(.45,0,.2,1) forwards; }
 @keyframes rvMask { to { clip-path: circle(75% at 50% 50%); } }
 .rv-img { position: absolute; inset: 0; width: 100%; height: 100%; display: block; filter: drop-shadow(0 10px 18px rgba(0,0,0,.7)); transform: scale(1.28); animation: rvLogo 2.4s .75s cubic-bezier(.2,.7,.2,1) forwards; }
@@ -100,13 +102,13 @@ html.reveal-on:not(.intro-done) #boot .boot-in, html.reveal-on:not(.intro-done) 
 .rv-prod span { animation: rvLetter .9s calc(2.5s + var(--i) * .07s) cubic-bezier(.2,.8,.2,1) forwards, rvLit 1s calc(4.0s + var(--i) * .09s) ease-in-out 1; }
 @keyframes rvLetter { to { opacity: 1; transform: none; filter: none; } }
 @keyframes rvLit { 50% { filter: brightness(1.9) drop-shadow(0 0 8px rgba(190,220,255,.9)); } }
-.rv-name { position: relative; margin-top: clamp(10px, 2.4vw, 22px); font-size: clamp(.7rem, 2.1vw, 1.12rem); font-weight: 500; letter-spacing: .32em; padding-left: .32em; opacity: 0; animation: rvOn .01s 4.3s forwards; }
+.rv-name { position: relative; margin-top: clamp(10px, 2.4vw, 22px); font-size: clamp(.85rem, 2.5vw, 1.3rem); font-weight: 500; letter-spacing: .2em; padding-left: .2em; text-transform: none; font-style: italic; opacity: 0; animation: rvOn .01s 4.3s forwards; }
 @keyframes rvOn { to { opacity: 1; } }
 .rv-name b { font-weight: inherit; display: inline-block; animation: rvNameBase 1.6s 4.3s steps(1, end) forwards; }
 .rv-name b span { animation: rvLetter .5s calc(4.3s + var(--i) * .03s) ease-out forwards; }
 @keyframes rvNameBase { 0% { transform: none; } 6% { transform: translateX(-3%); clip-path: inset(0 0 55% 0); } 12% { transform: translateX(4%); clip-path: inset(50% 0 0 0); } 20% { transform: none; clip-path: none; }
   28% { transform: skewX(-14deg) translateX(2%); } 36% { transform: none; } 46% { transform: translateX(-5%); clip-path: inset(20% 0 40% 0); } 54% { transform: none; clip-path: none; } 100% { transform: none; clip-path: none; } }
-.rv-name u { position: absolute; inset: 0; display: block; text-decoration: none; opacity: 0; pointer-events: none; padding-left: .32em; }
+.rv-name u { position: absolute; inset: 0; display: block; text-decoration: none; opacity: 0; pointer-events: none; padding-left: .2em; }
 .rv-name u::before { content: attr(data-t); }
 .rv-name .gl1 { color: #2fe3ff; mix-blend-mode: screen; animation: rvG1 1.6s 4.3s steps(1, end) forwards; }
 .rv-name .gl2 { color: #ff3b6b; mix-blend-mode: screen; animation: rvG2 1.6s 4.3s steps(1, end) forwards; }
@@ -120,6 +122,6 @@ html.reveal-on:not(.intro-done) #boot .boot-in, html.reveal-on:not(.intro-done) 
 .rv-flash { position: absolute; inset: 0; pointer-events: none; opacity: 0; background: radial-gradient(ellipse at 50% 45%, rgba(210,230,255,.35), transparent 60%); animation: rvFlash 1.4s 4.5s ease-out forwards; }
 @keyframes rvFlash { 0% { opacity: 0; } 20% { opacity: 1; } 100% { opacity: 0; } }
 .rv-skip { position: absolute; bottom: 22px; left: 0; right: 0; text-align: center; font-size: .62rem; letter-spacing: .18em; text-transform: uppercase; color: rgba(230,236,245,.3); opacity: 0; animation: rvIn 1s 1.2s both; }
-@media (max-width: 560px) { .rv-stage { width: 90vw; } .rv-prod { letter-spacing: .3em; padding-left: .3em; } .rv-name { letter-spacing: .22em; } }
+@media (max-width: 560px) { .rv-stage { width: 90vw; } .rv-prod { letter-spacing: .3em; padding-left: .3em; } .rv-name { letter-spacing: .14em; } }
 html[data-motion="off"] #reveal *, html[data-motion="off"] #reveal { animation-duration: .01s !important; animation-delay: 0s !important; }
 @media (prefers-reduced-motion: reduce) { #reveal *, #reveal { animation-duration: .01s !important; animation-delay: 0s !important; } }
