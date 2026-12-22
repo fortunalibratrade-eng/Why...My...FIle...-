@@ -1,6 +1,6 @@
 /* Boot berurutan dengan progres NYATA: setiap langkah di bawah benar-benar dimuat sebelum bilah maju. */
-import { sfx } from './boot-sfx.js';
-window.__sfx = sfx; sfx.init();
+import { sfx } from './core/sfx.js';
+sfx.init();
 const $ = (s) => document.querySelector(s);
 const t0 = performance.now();
 const STEPS = [...document.querySelectorAll('#bootSteps li')];
@@ -18,13 +18,16 @@ const boot = {
     if (msg) this.events.push([p, msg]);
     this.kick();
   },
+  /** Target progres: 70% langkah aplikasi + 30% unduhan video pembuka (bila ada) — keduanya NYATA. */
+  target() { const vf = window.__vidFrac; return vf === undefined ? this.real : this.real * 0.7 + 30 * vf; },
   kick() { if (!this.raf) { this.last = performance.now(); this.raf = requestAnimationFrame((t) => this.tick(t)); } },
   tick(t) {
     this.raf = 0;
     const dt = Math.min(64, t - this.last); this.last = t;
-    this.shown = quick() ? this.real : Math.min(this.real, this.shown + Math.max(dt * 0.03, (this.real - this.shown) * dt * 0.0022));
+    const tg = this.target();
+    this.shown = quick() ? tg : Math.min(tg, this.shown + Math.max(dt * 0.03, (tg - this.shown) * dt * 0.0022));
     this.paint();
-    if (this.shown < this.real) this.kick();
+    if (this.shown < tg) this.kick();
     else if (this.shown >= 100) this.reached?.();
   },
   paint() {
@@ -32,7 +35,8 @@ const boot = {
     this.el?.style.setProperty('--p', String(p / 100));
     this.fill?.style.setProperty('--p', String(p / 100));
     if (this.pct) this.pct.textContent = Math.round(p) + '%';
-    const ev = [...this.events].reverse().find(([x]) => x <= p + 0.01);
+    const vf = window.__vidFrac;
+    const ev = vf !== undefined && vf < 1 && this.real >= 100 ? [0, `Menyiapkan video pembuka… ${Math.round(vf * 100)}%`] : [...this.events].reverse().find(([x]) => x <= p + 0.01);
     if (ev && this.msg && !this.el?.classList.contains('failed')) this.msg.textContent = ev[1];
     this.el?.setAttribute('aria-valuenow', String(Math.round(p)));
     const on = p >= 100 ? STEPS.length : Math.min(STEPS.length, Math.floor(p / 16));
@@ -58,6 +62,8 @@ const boot = {
   },
   fail(text) { this.bad = true; this.el?.classList.add('failed'); if (this.msg) this.msg.textContent = text; },
 };
+
+window.__onVid = () => boot.kick();
 
 async function main() {
   boot.set(4, 'Memuat pengaturan…');

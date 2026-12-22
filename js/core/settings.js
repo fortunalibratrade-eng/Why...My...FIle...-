@@ -17,6 +17,8 @@ export const DEFAULTS = {
   motion: 'full',     // full | calm | off
   bg: 'rich',         // rich | plain
   heading: 'serif',   // serif | sans
+  sfxClick: 'lembut', // lembut | kaca | kayu | mekanik | off (suara klik tombol)
+  sfxCue: 'mewah',    // mewah | off (suara khusus pratinjau & hasil selesai)
 };
 
 /** Pilihan Penampilan: [nilai, label, keterangan]. Satu sumber untuk UI Pengaturan. */
@@ -28,6 +30,8 @@ export const LOOK = {
   motion: [['full', 'Penuh', 'Semua animasi'], ['calm', 'Tenang', 'Animasi singkat saja'], ['off', 'Mati', 'Tanpa animasi']],
   bg: [['rich', 'Berlapis', 'Cahaya & tekstur halus'], ['plain', 'Polos', 'Latar rata, paling ringan']],
   heading: [['serif', 'Serif', 'Editorial, elegan'], ['sans', 'Sans', 'Modern, tegas']],
+  sfxClick: [['lembut', 'Lembut', 'Tik halus & bersih'], ['kaca', 'Kaca', 'Denting kristal singkat'], ['kayu', 'Kayu', 'Ketukan hangat'], ['mekanik', 'Mekanik', 'Klik tombol papan ketik'], ['off', 'Senyap', 'Tanpa suara klik']],
+  sfxCue: [['mewah', 'Mewah', 'Denting & arpeggio elegan'], ['off', 'Senyap', 'Tanpa suara khusus']],
 };
 const ATTR = ['accent', 'density', 'fs', 'radius', 'motion', 'bg', 'heading'];
 

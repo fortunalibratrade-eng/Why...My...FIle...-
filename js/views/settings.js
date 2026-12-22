@@ -1,5 +1,6 @@
 import { html, setHtml, raw } from '../core/utils.js';
 import { ico } from '../components/icons.js';
+import { sfx } from '../core/sfx.js';
 import { settings, setSetting, resetSettings, LOOK, DEFAULTS } from '../core/settings.js';
 import { on } from '../core/events.js';
 import * as ws from '../core/workspace.js';
@@ -46,7 +47,7 @@ export function mount(root) {
               ${LOOK.accent.map(([v, l]) => html`<label class="look-opt"><input type="radio" name="lk-accent" data-look="accent" value="${v}" ${settings.accent === v ? 'checked' : ''}><span><i class="sw-dot" style="--sw:${SW_COLOR[v]}"></i>${l}</span></label>`)}
             </div>
           </div>
-          ${[['density', 'Kepadatan', 'Seberapa lega jarak antar elemen.'], ['fs', 'Ukuran huruf', 'Memperbesar atau memperkecil seluruh teks.'], ['radius', 'Sudut', 'Ketegasan lengkung kartu dan tombol.'], ['heading', 'Huruf judul', 'Gaya tipografi judul halaman.'], ['motion', 'Animasi', 'Besar kecilnya gerak. “Mati” cocok bila mudah pusing atau perangkat lama.'], ['bg', 'Latar', 'Cahaya & tekstur halus, atau polos.']].map(([k, t, d]) => html`
+          ${[['density', 'Kepadatan', 'Seberapa lega jarak antar elemen.'], ['fs', 'Ukuran huruf', 'Memperbesar atau memperkecil seluruh teks.'], ['radius', 'Sudut', 'Ketegasan lengkung kartu dan tombol.'], ['heading', 'Huruf judul', 'Gaya tipografi judul halaman.'], ['motion', 'Animasi', 'Besar kecilnya gerak. “Mati” cocok bila mudah pusing atau perangkat lama.'], ['bg', 'Latar', 'Cahaya & tekstur halus, atau polos.'], ['sfxClick', 'Suara klik', 'Bunyi saat menekan tombol (menggulir layar tidak berbunyi). Pilih untuk mencoba.'], ['sfxCue', 'Suara khusus', 'Nada mewah saat pratinjau mulai & siap, serta saat hasil konversi selesai.']].map(([k, t, d]) => html`
           <div class="look-row">
             <div><h4 id="lk-${k}">${t}</h4><p>${d}</p></div>
             <div class="look-opts" role="radiogroup" aria-labelledby="lk-${k}">
@@ -110,7 +111,7 @@ export function mount(root) {
   }
 
   root.addEventListener('change', (e) => {
-    if (e.target.dataset?.look) setSetting(e.target.dataset.look, e.target.value);
+    if (e.target.dataset?.look) { setSetting(e.target.dataset.look, e.target.value); if (e.target.dataset.look.startsWith('sfx')) sfx.preview(e.target.dataset.look, e.target.value); }
     if (e.target.id === 'lvlSel') setSetting('level', e.target.value);
   });
 

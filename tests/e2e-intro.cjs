@@ -12,6 +12,7 @@ while(Date.now()-t<16000){const v=await p.evaluate(()=>[document.getElementById(
 ok(seen.size>=12,'loading menaik halus ('+seen.size+' nilai)');
 ok(gate&&await p.evaluate(()=>document.getElementById('bootPct').textContent==='100%'),'tombol Masuk muncul setelah 100%');
 ok(await p.evaluate(()=>!document.documentElement.classList.contains('vid-on')),'video belum jalan sebelum diketuk');
+ok(await p.evaluate(()=>document.getElementById('vidEl').src.startsWith('blob:')&&document.getElementById('vidEl').readyState>=3&&window.__vidState==='ready'),'video sudah diunduh penuh ke memori & siap (tanpa buffering) sebelum Masuk');
 await p.click('#bootGo');await p.waitForTimeout(1500);
 const st=await p.evaluate(()=>{const v=document.getElementById('vidEl');return {playing:!v.paused&&v.currentTime>0&&v.videoWidth>0,muted:v.muted,vol:v.volume,fs:!!(document.fullscreenElement&&document.fullscreenElement.id==='vid'),w:document.querySelector('#vid').getBoundingClientRect().width===innerWidth,h:document.querySelector('#vid').getBoundingClientRect().height===innerHeight}});
 ok(st.playing,'video benar-benar berputar');ok(!st.muted&&st.vol===1,'video bersuara (tidak muted)');ok(st.fs,'mode layar penuh (Fullscreen API) aktif');ok(st.w&&st.h,'video memenuhi seluruh layar');

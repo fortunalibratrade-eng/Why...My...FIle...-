@@ -37,12 +37,46 @@
     var tall = ['9:16', '9-16', '9x16'].map(function (x) { return base + encodeURIComponent(x).replace(/%3A/g, ':') + n; });
     return innerHeight > innerWidth ? tall.concat(wide) : wide;
   }
+  // Video diunduh PENUH ke memori (blob) selama loading → saat diputar tidak ada buffering/lag, juga di HP yang
+  // mengabaikan preload. Progresnya ikut menggerakkan bilah loading (window.__vidFrac 0..1), lalu dekoder dipanaskan.
   function prepare() {
     vEl = document.getElementById('vidEl');
-    if (!vEl || !d.classList.contains('intro-on')) return;
-    var list = sources(), i = 0;
-    vEl.addEventListener('error', function next() { if (++i < list.length) { vEl.src = list[i]; } else { vEl.__fail = true; } });
-    vEl.src = list[0];
+    if (!vEl || !d.classList.contains('intro-on')) { window.__vidState = 'none'; return; }
+    window.__vidFrac = 0; window.__vidState = 'loading';
+    var tick = function () { if (window.__onVid) window.__onVid(); };
+    var fin = function (st) { window.__vidState = st; window.__vidFrac = 1; if (st !== 'ready') vEl.__fail = true; tick(); };
+    var list = sources();
+    (function tryNext(i) {
+      if (i >= list.length) return fin('none');
+      fetch(list[i], { cache: 'force-cache' }).then(function (r) {
+        if (!r.ok) throw new Error('http ' + r.status);
+        var total = +r.headers.get('content-length') || 0, enc = r.headers.get('content-encoding');
+        if (!r.body || !r.body.getReader) return r.blob();
+        var rd = r.body.getReader(), parts = [], got = 0;
+        return (function pump() {
+          return rd.read().then(function (x) {
+            if (x.done) return new Blob(parts, { type: 'video/mp4' });
+            parts.push(x.value); got += x.value.length;
+            window.__vidFrac = total && !enc ? Math.min(0.97, got / total) : Math.min(0.97, 1 - Math.exp(-got / 6e6));
+            tick(); return pump();
+          });
+        })();
+      }).then(function (blob) {
+        if (!blob || blob.size < 1024) throw new Error('kosong');
+        return new Promise(function (ok, bad) {
+          vEl.addEventListener('canplaythrough', function () { ok(); }, { once: true });
+          vEl.addEventListener('error', function () { bad(new Error('decode')); }, { once: true });
+          vEl.src = URL.createObjectURL(blob.slice(0, blob.size, 'video/mp4')); vEl.load();
+          setTimeout(function () { if (vEl.readyState >= 3) ok(); }, 3000);
+        });
+      }).then(function () {
+        // panaskan dekoder: putar senyap sesaat lalu kembali ke awal (gestur tidak dibutuhkan untuk video senyap)
+        vEl.muted = true;
+        var done = function () { try { vEl.pause(); vEl.currentTime = 0; } catch (e6) { /* abaikan */ } vEl.muted = false; fin('ready'); };
+        var pr = vEl.play();
+        if (pr && pr.then) pr.then(function () { setTimeout(done, 250); }, done); else done();
+      }).catch(function () { tryNext(i + 1); });
+    })(0);
   }
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', prepare); else prepare();
 
@@ -56,9 +90,9 @@
       if (!d.classList.contains('intro-on') || !vEl) return ok(false);
       var t0 = Date.now();
       (function chk() {
-        if (vEl.readyState >= 3) return ok(true);
-        if (vEl.__fail || Date.now() - t0 > 4000) return ok(false);
-        setTimeout(chk, 60);
+        if (window.__vidState === 'ready') return ok(true);
+        if (window.__vidState !== 'loading' || Date.now() - t0 > 120000) return ok(false);
+        setTimeout(chk, 80);
       })();
     });
   };

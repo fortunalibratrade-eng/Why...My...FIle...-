@@ -5,6 +5,7 @@
  * getJob() → null | { error } | { input: entri My Files, run(signal) → [{name, bytes, mime?, meta?}], note? }
  */
 import { html, setHtml, formatBytes, fileKind } from '../core/utils.js';
+import { sfx } from '../core/sfx.js';
 import { ico } from './icons.js';
 import { buffer } from '../core/workspace.js';
 import { errMsg } from '../tools/common.js';
@@ -94,6 +95,7 @@ export function mountPreview(host, { getJob, title = 'Pratinjau hasil' }) {
     if (!job) { grid.hidden = true; more.hidden = true; status.textContent = 'Pilih file untuk melihat pratinjau.'; return; }
     if (job.error) { grid.hidden = true; more.hidden = true; status.textContent = job.error; return; }
     status.textContent = 'Membuat pratinjau…';
+    sfx.cue('previewStart');
     try {
       const f = job.input;
       const inBuf = f ? await buffer(f) : null;
@@ -113,9 +115,10 @@ export function mountPreview(host, { getJob, title = 'Pratinjau hasil' }) {
       status.textContent = job.note || '';
       const extra = outs.length > 1 ? `Menampilkan hasil pertama dari ${outs.length} file (total ${formatBytes(total)}): ${outs.slice(1, 5).map((x) => x.name).join(', ')}${outs.length > 5 ? ', …' : ''}.` : '';
       more.textContent = extra; more.hidden = !extra;
+      sfx.cue('previewReady');
     } catch (e) {
       if (my !== seq || dead || ac.signal.aborted) return;
-      grid.hidden = true; more.hidden = true;
+      grid.hidden = true; more.hidden = true; sfx.cue('error');
       status.textContent = e.message === 'empty' ? 'Pratinjau belum bisa dibuat dari pengaturan ini.' : `Pratinjau gagal: ${errMsg(e)}`;
     }
   }

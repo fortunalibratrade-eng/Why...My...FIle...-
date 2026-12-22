@@ -3,6 +3,7 @@
  * Setiap fitur hanya perlu menyediakan `options`, `read`, dan `run`.
  */
 import { html, setHtml, formatBytes, KIND_LABEL } from '../core/utils.js';
+import { sfx } from '../core/sfx.js';
 import { ico } from '../components/icons.js';
 import { mountDropzone } from '../components/dropzone.js';
 import { ingest } from '../components/ingest.js';
@@ -214,12 +215,13 @@ export function mountTool(root, spec) {
       if (addWs) for (const o of outputs) o.name = (await addGenerated(o.name, o.bytes, o.mime || (/\.pdf$/i.test(o.name) ? 'application/pdf' : 'application/octet-stream'))).name;
       renderResults($('#kOut'), outputs, { zipName: spec.zipName || 'hasil_myfile.zip', alreadyInWorkspace: !!addWs });
       logHistory({ op: spec.history || spec.runLabel, count: sel.length, status: 'ok' });
+      sfx.cue('success');
       toast(spec.doneMsg ? spec.doneMsg(outputs, sel) : `Selesai: ${outputs.length} file dibuat.`);
       $('#kOut').scrollIntoView({ behavior: 'smooth', block: 'nearest' });
     } catch (e) {
       prog.hide();
       if (ac.signal.aborted) toast('Dibatalkan.', 'warn');
-      else { const m = e.message === 'empty' ? 'Tidak ada hasil yang bisa dibuat.' : errMsg(e); $('#kErr').textContent = m; toast(m, 'err'); logHistory({ op: spec.history || spec.runLabel, count: sel.length, status: 'err', note: m.slice(0, 120) }); }
+      else { sfx.cue('error'); const m = e.message === 'empty' ? 'Tidak ada hasil yang bisa dibuat.' : errMsg(e); $('#kErr').textContent = m; toast(m, 'err'); logHistory({ op: spec.history || spec.runLabel, count: sel.length, status: 'err', note: m.slice(0, 120) }); }
     }
     cancel.hidden = true; busy = false; skipPv = true; refresh();
   });
