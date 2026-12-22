@@ -46,7 +46,7 @@ export function mount(root) {
               ${LOOK.accent.map(([v, l]) => html`<label class="look-opt"><input type="radio" name="lk-accent" data-look="accent" value="${v}" ${settings.accent === v ? 'checked' : ''}><span><i class="sw-dot" style="--sw:${SW_COLOR[v]}"></i>${l}</span></label>`)}
             </div>
           </div>
-          ${[['density', 'Kepadatan', 'Seberapa lega jarak antar elemen.'], ['fs', 'Ukuran huruf', 'Memperbesar atau memperkecil seluruh teks.'], ['radius', 'Sudut', 'Ketegasan lengkung kartu dan tombol.'], ['heading', 'Huruf judul', 'Gaya tipografi judul halaman.'], ['motion', 'Animasi', 'Besar kecilnya gerak. “Mati” cocok bila mudah pusing atau perangkat lama.'], ['bg', 'Latar', 'Cahaya & tekstur halus, atau polos.'], ['intro', 'Animasi pembuka', 'Tulisan AL-HAZA Production by Zainal Parhan sebelum loading. Bisa dilewati dengan ketukan.']].map(([k, t, d]) => html`
+          ${[['density', 'Kepadatan', 'Seberapa lega jarak antar elemen.'], ['fs', 'Ukuran huruf', 'Memperbesar atau memperkecil seluruh teks.'], ['radius', 'Sudut', 'Ketegasan lengkung kartu dan tombol.'], ['heading', 'Huruf judul', 'Gaya tipografi judul halaman.'], ['motion', 'Animasi', 'Besar kecilnya gerak. “Mati” cocok bila mudah pusing atau perangkat lama.'], ['bg', 'Latar', 'Cahaya & tekstur halus, atau polos.'], ['intro', 'Video pembuka', 'Video AL-HAZA diputar setelah loading selesai. Bisa dilewati kapan saja.'], ['sound', 'Suara', 'Nada halus saat loading dan suara video pembuka. Browser mungkin meminta satu ketukan dulu.']].map(([k, t, d]) => html`
           <div class="look-row">
             <div><h4 id="lk-${k}">${t}</h4><p>${d}</p></div>
             <div class="look-opts" role="radiogroup" aria-labelledby="lk-${k}">

@@ -16,27 +16,9 @@
 </head>
 <body>
 <div id="boot" role="progressbar" aria-label="Memuat MyFile" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0">
-  <div id="reveal" aria-hidden="true">
-    <div class="rv-bg"></div><div class="rv-dust"></div><div class="rv-vig"></div>
-    <div class="rv-cam">
-      <div class="rv-stage">
-        <div class="rv-logo">
-          <i class="rv-ring" style="--k:0"></i><i class="rv-ring" style="--k:1"></i><i class="rv-ring" style="--k:2"></i><i class="rv-ring" style="--k:3"></i><i class="rv-ring" style="--k:4"></i><i class="rv-ring" style="--k:5"></i><i class="rv-ring" style="--k:6"></i><i class="rv-ring" style="--k:7"></i><i class="rv-orb"></i>
-          <div class="rv-mask">
-            <img class="rv-img" src="assets/brand/silver.png" alt="" decoding="async">
-            <div class="rv-sheen"></div>
-            <img class="rv-star" src="assets/brand/star.png" alt="" decoding="async">
-          </div>
-        </div>
-        <div class="rv-div"><i class="rv-fl"></i><i class="rv-core"></i><i class="rv-dm"></i></div>
-        <div class="rv-prod"><span style="--i:0">P</span><span style="--i:1">R</span><span style="--i:2">O</span><span style="--i:3">D</span><span style="--i:4">U</span><span style="--i:5">C</span><span style="--i:6">T</span><span style="--i:7">I</span><span style="--i:8">O</span><span style="--i:9">N</span></div>
-        <div class="rv-name"><b><span style="--i:0">B</span><span style="--i:1">y</span><span style="--i:2">&nbsp;</span><span style="--i:3">Z</span><span style="--i:4">a</span><span style="--i:5">i</span><span style="--i:6">n</span><span style="--i:7">a</span><span style="--i:8">l</span><span style="--i:9">&nbsp;</span><span style="--i:10">P</span><span style="--i:11">a</span><span style="--i:12">r</span><span style="--i:13">h</span><span style="--i:14">a</span><span style="--i:15">n</span></b><u class="gl1" data-t="By Zainal Parhan"></u><u class="gl2" data-t="By Zainal Parhan"></u></div>
-      </div>
-      <i class="rv-st s1"></i><i class="rv-st s2"></i><i class="rv-st s3"></i><i class="rv-st s4"></i><i class="rv-st s5"></i><i class="rv-st s6"></i>
-    </div>
-    <div class="rv-flash"></div>
-    <div class="rv-skip">Ketuk atau tekan tombol apa saja untuk melewati</div>
-  </div>
+  <div class="boot-aurora" aria-hidden="true"><i class="a1"></i><i class="a2"></i><i class="a3"></i></div>
+  <div class="boot-dust" aria-hidden="true"><i class="d1"></i><i class="d2"></i></div>
+  <div class="boot-grid" aria-hidden="true"></div>
   <div class="boot-in">
     <div class="boot-ring">
       <svg class="ring" viewBox="0 0 150 150" aria-hidden="true"><defs><linearGradient id="rg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#a98f4d"/><stop offset=".6" stop-color="#D1B46A"/><stop offset="1" stop-color="#ecd9a0"/></linearGradient></defs>
@@ -45,12 +27,23 @@
         <g class="ring-comet"><circle cx="75" cy="7" r="3.2"/></g></svg>
       <svg class="logo-mark boot-mark" viewBox="0 0 64 76" fill="none" aria-hidden="true"><g class="lm-frame" stroke-width="5.5" stroke-linejoin="round"><path pathLength="1" d="M33 5H14a8 8 0 0 0-8 8v50a8 8 0 0 0 8 8h36a8 8 0 0 0 8-8V45"/><path pathLength="1" class="lm-m" d="M17 62V38l10.5 11L38 38v24"/></g><path class="lm-fold" d="M38 4l20 20H44a6 6 0 0 1-6-6z"/><path pathLength="1" class="lm-f" d="M45 61V34.5h9M45 47h7" stroke-width="5.5" stroke-linejoin="round"/></svg>
     </div>
-    <div class="boot-word">My<i>File</i></div>
+    <div class="boot-word" data-t="MyFile">My<i>File</i></div>
     <div class="boot-sub">File Atelier</div>
     <div class="boot-bar"><i id="bootFill"></i></div>
     <div class="boot-meta"><span id="bootMsg" aria-live="polite">Menyiapkan…</span><b id="bootPct">0%</b></div>
     <ol class="boot-steps" id="bootSteps" aria-hidden="true"><li>Pengaturan</li><li>Pustaka</li><li>Mesin</li><li>Menu</li><li>File</li><li>Halaman</li></ol>
   </div>
+  <button class="boot-snd" id="bootSnd" type="button" aria-pressed="true" aria-label="Suara"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 9.5v5h3.5L12 18.5v-13L7.5 9.5z"/><path class="w1" d="M15.5 9a4 4 0 0 1 0 6"/><path class="w2" d="M18 6.5a8 8 0 0 1 0 11"/><path class="mx" d="M16 9.5l5 5M21 9.5l-5 5"/></svg><span id="bootSndTx">Suara</span></button>
+  <div id="vid" aria-hidden="true">
+    <video id="vidEl" playsinline preload="auto" disablePictureInPicture></video>
+    <div class="vd-vig"></div><div class="vd-flash"></div><i class="vd-shock"></i><i class="vd-shock s2"></i>
+    <div class="vd-bars"><i class="t"></i><i class="b"></i><u class="ln"></u></div>
+    <div class="vd-ui">
+      <button class="vd-btn" id="vdSnd" type="button">Ketuk untuk suara</button>
+      <button class="vd-btn" id="vdSkip" type="button">Lewati ›</button>
+    </div>
+  </div>
+  <div class="vd-dot"></div>
   <div class="boot-by">AL-HAZA Production · by Zainal Parhan</div>
 </div>
 <a class="skip-link" href="#main">Lompat ke konten</a>

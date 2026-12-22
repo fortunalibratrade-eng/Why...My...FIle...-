@@ -1,4 +1,6 @@
 /* Boot berurutan dengan progres NYATA: setiap langkah di bawah benar-benar dimuat sebelum bilah maju. */
+import { sfx } from './boot-sfx.js';
+window.__sfx = sfx; sfx.init();
 const $ = (s) => document.querySelector(s);
 const t0 = performance.now();
 const STEPS = [...document.querySelectorAll('#bootSteps li')];
@@ -20,7 +22,7 @@ const boot = {
   tick(t) {
     this.raf = 0;
     const dt = Math.min(64, t - this.last); this.last = t;
-    this.shown = quick() ? this.real : Math.min(this.real, this.shown + dt * 0.042);
+    this.shown = quick() ? this.real : Math.min(this.real, this.shown + Math.max(dt * 0.03, (this.real - this.shown) * dt * 0.0022));
     this.paint();
     if (this.shown < this.real) this.kick();
     else if (this.shown >= 100) this.reached?.();
@@ -33,15 +35,19 @@ const boot = {
     const ev = [...this.events].reverse().find(([x]) => x <= p + 0.01);
     if (ev && this.msg && !this.el?.classList.contains('failed')) this.msg.textContent = ev[1];
     this.el?.setAttribute('aria-valuenow', String(Math.round(p)));
-    const on = Math.min(STEPS.length, Math.floor(p / 16));
-    STEPS.forEach((li, i) => li.classList.toggle('on', i < on || p >= 100));
+    const on = p >= 100 ? STEPS.length : Math.min(STEPS.length, Math.floor(p / 16));
+    STEPS.forEach((li, i) => { const was = li.classList.contains('on'); li.classList.toggle('on', i < on); if (!was && i < on) sfx.step(i); });
+    sfx.progress(p);
   },
   async finish() {
     this.set(100, 'Siap');
     await new Promise((r) => { this.reached = r; this.kick(); if (this.shown >= 100) r(); });
     await new Promise((r) => setTimeout(r, quick() ? 0 : 350));
     window.__myfileReady = true;
-    if (!this.bad) await window.__reveal(); // animasi AL-HAZA tampil SETELAH loading selesai
+    sfx.done();
+    await new Promise((r) => setTimeout(r, quick() ? 0 : 650)); // beri waktu bunyi "selesai" dan 100% terlihat
+    sfx.hideBtn();
+    if (!this.bad) await window.__reveal(); // video pembuka tampil SETELAH loading selesai
     else document.documentElement.classList.add('intro-done');
     this.el?.classList.add('done');
     setTimeout(() => this.el?.remove(), 900);
