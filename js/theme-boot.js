@@ -70,7 +70,6 @@
     fsEnter(vid);
     vEl.muted = false; vEl.volume = 1; vEl.currentTime = 0;
     d.classList.add('vid-on');
-    if (window.__sfx) window.__sfx.whoosh();
     var p = vEl.play();
     if (p && p.catch) p.catch(function () { vEl.muted = true; return vEl.play(); }).catch(function () { outro(true); });
     vEl.addEventListener('ended', function () { outro(false); });

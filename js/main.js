@@ -36,15 +36,13 @@ const boot = {
     if (ev && this.msg && !this.el?.classList.contains('failed')) this.msg.textContent = ev[1];
     this.el?.setAttribute('aria-valuenow', String(Math.round(p)));
     const on = p >= 100 ? STEPS.length : Math.min(STEPS.length, Math.floor(p / 16));
-    STEPS.forEach((li, i) => { const was = li.classList.contains('on'); li.classList.toggle('on', i < on); if (!was && i < on) sfx.step(i); });
-    sfx.progress(p);
+    STEPS.forEach((li, i) => li.classList.toggle('on', i < on));
   },
   async finish() {
     this.set(100, 'Siap');
     await new Promise((r) => { this.reached = r; this.kick(); if (this.shown >= 100) r(); });
     await new Promise((r) => setTimeout(r, quick() ? 0 : 350));
     window.__myfileReady = true;
-    sfx.done();
     await new Promise((r) => setTimeout(r, quick() ? 0 : 650)); // beri waktu bunyi "selesai" dan 100% terlihat
     if (!this.bad && await window.__vidReady()) {
       // satu ketukan diperlukan browser agar video bisa layar penuh DAN bersuara
