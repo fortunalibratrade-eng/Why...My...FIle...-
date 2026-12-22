@@ -1,21 +1,7 @@
-/* Suara loading (disintesis WebAudio — tanpa berkas audio). Browser menahan suara sampai ada ketukan/tombol pertama;
-   tombol "Suara" di pojok kanan bawah dan ketukan apa pun akan mengaktifkannya. Pilihan on/off di Pengaturan → Penampilan. */
-const KEY = 'myfile.settings';
+/* Suara loading (disintesis WebAudio — tanpa berkas audio). Browser menahan suara sampai ada ketukan pertama (tombol Masuk). */
 const NOTES = [523.25, 587.33, 659.25, 783.99, 880, 1046.5];
 let ctx = null, master = null, pad = null, started = false;
-const pref = () => { try { return JSON.parse(localStorage.getItem(KEY) || '{}').sound !== 'off'; } catch { return true; } };
-const store = (v) => { try { const s = JSON.parse(localStorage.getItem(KEY) || '{}'); s.sound = v ? 'on' : 'off'; localStorage.setItem(KEY, JSON.stringify(s)); } catch { /* abaikan */ } };
-let on = pref();
-const btn = () => document.getElementById('bootSnd');
-
-function paintBtn() {
-  const b = btn(); if (!b) return;
-  const running = ctx && ctx.state === 'running';
-  b.setAttribute('aria-pressed', String(on));
-  b.classList.toggle('need', on && !running);
-  const tx = document.getElementById('bootSndTx');
-  if (tx) tx.textContent = !on ? 'Senyap' : running ? 'Suara aktif' : 'Ketuk untuk suara';
-}
+let on = true; // suara loading selalu hidup
 
 function build() {
   if (ctx) return;
@@ -25,7 +11,7 @@ function build() {
   // gema halus
   const dl = ctx.createDelay(1); dl.delayTime.value = 0.28; const fb = ctx.createGain(); fb.gain.value = 0.32; const wet = ctx.createGain(); wet.gain.value = 0.35;
   dl.connect(fb); fb.connect(dl); dl.connect(wet); wet.connect(master); master.__echo = dl;
-  ctx.addEventListener('statechange', paintBtn);
+  
 }
 
 function startPad() {
@@ -48,17 +34,12 @@ export const sfx = {
   get enabled() { return on; },
   get running() { return !!ctx && ctx.state === 'running'; },
   init() {
-    build(); paintBtn();
+    build();
     const wake = async () => {
-      if (!on) return; build(); if (ctx) { try { await ctx.resume(); } catch { /* abaikan */ } startPad(); paintBtn(); }
+      if (!on) return; build(); if (ctx) { try { await ctx.resume(); } catch { /* abaikan */ } startPad(); }
     };
     wake(); // berhasil bila browser mengizinkan
     for (const ev of ['pointerdown', 'keydown', 'touchstart']) addEventListener(ev, wake, { passive: true });
-    btn()?.addEventListener('click', async (e) => {
-      e.stopPropagation(); on = !on; store(on); build();
-      if (ctx) { master.gain.setTargetAtTime(on ? 0.9 : 0, ctx.currentTime, 0.05); if (on) { try { await ctx.resume(); } catch { /* */ } startPad(); } }
-      paintBtn();
-    });
   },
   /** Dipanggil setiap kali progres berubah: pad makin terang. */
   progress(p) { if (pad && ctx) { pad.lp.frequency.setTargetAtTime(420 + p * 9, ctx.currentTime, 0.4); pad.g.gain.setTargetAtTime(0.045 + p * 0.0008, ctx.currentTime, 0.4); } },
@@ -71,6 +52,4 @@ export const sfx = {
     bp.frequency.setValueAtTime(250, t); bp.frequency.exponentialRampToValueAtTime(4200, t + 0.9); g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(0.16, t + 0.45); g.gain.exponentialRampToValueAtTime(0.0001, t + 1.1);
     s.connect(bp); bp.connect(g); g.connect(master); s.start(t);
   },
-  /** Sembunyikan tombol suara setelah loading. */
-  hideBtn() { btn()?.classList.add('hide'); },
 };

@@ -46,9 +46,15 @@ const boot = {
     window.__myfileReady = true;
     sfx.done();
     await new Promise((r) => setTimeout(r, quick() ? 0 : 650)); // beri waktu bunyi "selesai" dan 100% terlihat
-    sfx.hideBtn();
-    if (!this.bad) await window.__reveal(); // video pembuka tampil SETELAH loading selesai
-    else document.documentElement.classList.add('intro-done');
+    if (!this.bad && await window.__vidReady()) {
+      // satu ketukan diperlukan browser agar video bisa layar penuh DAN bersuara
+      const go = $('#bootGo');
+      if (go) {
+        go.hidden = false; if (this.msg) this.msg.textContent = 'Siap — ketuk Masuk untuk memulai';
+        await new Promise((r) => go.addEventListener('click', () => { go.hidden = true; window.__reveal(); r(); }, { once: true }));
+      }
+      await window.__introP;
+    } else document.documentElement.classList.add('intro-done');
     this.el?.classList.add('done');
     setTimeout(() => this.el?.remove(), 900);
   },

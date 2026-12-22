@@ -31,17 +31,13 @@
     <div class="boot-sub">File Atelier</div>
     <div class="boot-bar"><i id="bootFill"></i></div>
     <div class="boot-meta"><span id="bootMsg" aria-live="polite">Menyiapkan…</span><b id="bootPct">0%</b></div>
+    <button class="boot-go" id="bootGo" type="button" hidden><span>Masuk</span><i></i></button>
     <ol class="boot-steps" id="bootSteps" aria-hidden="true"><li>Pengaturan</li><li>Pustaka</li><li>Mesin</li><li>Menu</li><li>File</li><li>Halaman</li></ol>
   </div>
-  <button class="boot-snd" id="bootSnd" type="button" aria-pressed="true" aria-label="Suara"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 9.5v5h3.5L12 18.5v-13L7.5 9.5z"/><path class="w1" d="M15.5 9a4 4 0 0 1 0 6"/><path class="w2" d="M18 6.5a8 8 0 0 1 0 11"/><path class="mx" d="M16 9.5l5 5M21 9.5l-5 5"/></svg><span id="bootSndTx">Suara</span></button>
   <div id="vid" aria-hidden="true">
-    <video id="vidEl" playsinline preload="auto" disablePictureInPicture></video>
+    <video id="vidEl" playsinline preload="auto" disablePictureInPicture disableRemotePlayback controlsList="nodownload noremoteplayback nofullscreen"></video>
     <div class="vd-vig"></div><div class="vd-flash"></div><i class="vd-shock"></i><i class="vd-shock s2"></i>
     <div class="vd-bars"><i class="t"></i><i class="b"></i><u class="ln"></u></div>
-    <div class="vd-ui">
-      <button class="vd-btn" id="vdSnd" type="button">Ketuk untuk suara</button>
-      <button class="vd-btn" id="vdSkip" type="button">Lewati ›</button>
-    </div>
   </div>
   <div class="vd-dot"></div>
   <div class="boot-by">AL-HAZA Production · by Zainal Parhan</div>

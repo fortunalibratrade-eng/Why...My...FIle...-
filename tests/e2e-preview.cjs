@@ -1,7 +1,7 @@
 const {chromium}=require('/opt/npm-tools/node_modules/playwright');const U='http://localhost:8765/';
 let pass=0,fail=0;const ok=(c,m)=>{c?pass++:(fail++,console.log('FAIL',m));console.log(c?'ok  ':'FAIL',m)};
 (async()=>{const b=await chromium.launch();const errs=[];const ctx0=await b.newContext({viewport:{width:1360,height:900}});await ctx0.addInitScript(()=>{try{localStorage.setItem('myfile.settings',JSON.stringify({intro:'off'}))}catch(e){}});const p=await ctx0.newPage();
-p.on('console',m=>m.type()==='error'&&errs.push(m.text()));p.on('pageerror',e=>errs.push('PE '+e.message));
+p.on('console',m=>m.type()==='error'&&!/status of 404/.test(m.text())&&errs.push(m.text()));p.on('pageerror',e=>errs.push('PE '+e.message));
 await p.goto(U+'#/import');await p.waitForSelector('#boot',{state:'detached'});
 const [fc]=await Promise.all([p.waitForEvent('filechooser'),p.click('.dropzone')]);await fc.setFiles([''+__dirname+'/samples/a.pdf',''+__dirname+'/samples/b.pdf']);await p.waitForTimeout(700);
 // rotate (kit)

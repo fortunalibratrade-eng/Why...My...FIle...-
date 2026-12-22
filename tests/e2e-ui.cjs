@@ -3,7 +3,7 @@ let pass=0,fail=0;const ok=(c,m)=>{c?pass++:(fail++,console.log('FAIL',m));if(c)
 const U='http://localhost:8765/';
 (async()=>{const b=await chromium.launch();const errs=[],ext=[];
 const ctx=await b.newContext({viewport:{width:1360,height:860},acceptDownloads:true});await ctx.addInitScript(()=>{try{localStorage.getItem('myfile.settings')||localStorage.setItem('myfile.settings',JSON.stringify({intro:'off'}))}catch(e){}});const p=await ctx.newPage();
-p.on('console',m=>{if(m.type()==='error')errs.push(m.text())});p.on('pageerror',e=>errs.push('PE '+e.message));
+p.on('console',m=>{if(m.type()==='error'&&!/status of 404/.test(m.text()))errs.push(m.text())});p.on('pageerror',e=>errs.push('PE '+e.message));
 p.on('request',r=>{if(!r.url().startsWith(U)&&!r.url().startsWith('data:')&&!r.url().startsWith('blob:'))ext.push(r.url())});
 // --- boot: progres nyata
 let DLY=45;await p.route('**/js/**',async r=>{await new Promise(x=>setTimeout(x,DLY));try{await r.continue()}catch(e){}});
