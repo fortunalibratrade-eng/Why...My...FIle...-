@@ -78,7 +78,7 @@ html[data-motion="off"] #boot *, html[data-motion="off"] #boot { animation-durat
 /* ===== Video pembuka (assets/video/16:9_al-haza.mp4) ===== */
 #vid { position: absolute; inset: 0; z-index: 4; display: none; background: #000; overflow: hidden; }
 html.vid-on #vid { display: block; }
-#vidEl { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: contain; background: #000; opacity: 0; transform: scale(1.14); filter: blur(14px) brightness(2.2); }
+#vidEl { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; background: #000; opacity: 0; transform: scale(1.14); filter: blur(14px) brightness(2.2); }
 html.vid-on #vidEl { animation: vdOpen 2.4s .35s cubic-bezier(.2,.7,.2,1) forwards; }
 @keyframes vdOpen { 0% { opacity: 0; transform: scale(1.14); filter: blur(14px) brightness(2.2); } 25% { opacity: 1; } 55% { filter: blur(0) brightness(1.25); } 100% { opacity: 1; transform: scale(1); filter: none; } }
 .vd-vig { position: absolute; inset: 0; pointer-events: none; background: radial-gradient(ellipse at center, transparent 58%, rgba(0,0,0,.55) 100%); }
@@ -110,7 +110,9 @@ html.vid-out #vid .vd-dot { /* titik tetap tampil walau iris menutup */ }
 #boot.done { transform: scale(1.06); filter: blur(8px); transition: opacity .7s ease, transform .9s cubic-bezier(.3,0,.2,1), filter .7s ease, visibility .7s; }
 html.vid-on:not(.intro-done) .boot-in, html.vid-on:not(.intro-done) .boot-by { opacity: 0; pointer-events: none; }
 html[data-motion="off"] #vid *, html[data-motion="off"] #vid { animation-duration: .01s !important; animation-delay: 0s !important; }
-@media (max-aspect-ratio: 1/1) { #vidEl { object-fit: contain; } }
+/* semua ukuran layar: video menutupi layar (cover); hanya layar super lebar (>2.2:1) memakai contain agar logo tidak terpotong */
+#vidEl { object-fit: cover; }
+@media (min-aspect-ratio: 22/10) { #vidEl { object-fit: contain; } }
 html.intro-done #vid { display: none; }
 
 /* ===== Tombol masuk (satu ketukan dibutuhkan browser agar video boleh layar penuh + bersuara) ===== */

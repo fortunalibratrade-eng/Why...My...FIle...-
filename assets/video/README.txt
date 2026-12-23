@@ -1,12 +1,9 @@
-Taruh video pembuka di folder ini.
+Video pembuka AL-HAZA. MyFile memilih berkas otomatis menurut bentuk layar:
 
-Laptop / layar lebar (16:9) — dicoba berurutan:
-  16:9_al-haza.mp4   (nama yang Anda pakai)
-  16-9_al-haza.mp4   (alternatif aman untuk Windows, karena ":" tidak boleh ada di nama file Windows)
-  16x9_al-haza.mp4
+  16-9_al-haza.mp4  1280x720  — laptop, desktop, TV, tablet datar (lanskap)
+  9-16_al-haza.mp4  720x1280  — HP & tablet tegak (potret)
 
-HP / layar tegak (9:16) — nanti, dicoba lebih dulu saat layar tegak:
-  9:16_al-haza.mp4 | 9-16_al-haza.mp4 | 9x16_al-haza.mp4
-
-Jika tidak ada file, intro dilewati otomatis (aplikasi tetap terbuka normal).
-Saran: H.264 (AAC), 1280x720 atau 1920x1080, di bawah ±10 MB agar cepat dimuat.
+Nama lain yang juga dikenali (urut): 16x9 / 169 / 16:9  dan  9x16 / 916 / 9:16.
+(Hindari ":" di nama berkas — tidak boleh di Windows.)
+Layar 4:3 atau lebar biasa → versi 16:9 dengan "cover"; layar >2.2:1 (ultrawide) → "contain".
+Jika berkas tidak ada, intro dilewati otomatis. Saran: H.264 + AAC, di bawah ±10 MB.

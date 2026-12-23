@@ -1,5 +1,7 @@
 // Uji suara: tanpa dengung; klik berbunyi hanya pada kontrol (bukan saat menggulir); suara khusus; pilihan di Pengaturan.
-const {chromium}=require('/opt/npm-tools/node_modules/playwright');const U='http://localhost:8765/';
+const {chromium}=require('/opt/npm-tools/node_modules/playwright');
+const _l=chromium.launch.bind(chromium);chromium.launch=async(o)=>{const b=await _l(o);const nc=b.newContext.bind(b);b.newContext=async(...a)=>{const c=await nc(...a);await c.route('**/assets/video/**',r=>r.fulfill({status:404,body:''}));return c};return b}; // tanpa video: uji ini bukan tentang intro
+const U='http://localhost:8765/';
 let pass=0,fail=0;const ok=(c,m)=>{c?pass++:fail++;console.log(c?'ok  ':'FAIL',m)};
 (async()=>{const b=await chromium.launch({args:['--autoplay-policy=no-user-gesture-required']});const ctx=await b.newContext({viewport:{width:1280,height:720}});
 await ctx.addInitScript(()=>{window.__osc=0;window.__src=0;const A=window.AudioContext;window.AudioContext=class extends A{createOscillator(){window.__osc++;return super.createOscillator()}createBufferSource(){window.__src++;return super.createBufferSource()}}});

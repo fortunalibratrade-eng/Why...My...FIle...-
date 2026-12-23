@@ -33,9 +33,10 @@
   // Nama berkas dicoba berurutan (":" tidak boleh ada di nama berkas Windows, jadi ada alternatif). Layar tegak: 9:16 dulu.
   function sources() {
     var base = 'assets/video/', n = '_al-haza.mp4';
-    var wide = ['16:9', '16-9', '16x9'].map(function (x) { return base + encodeURIComponent(x).replace(/%3A/g, ':') + n; });
-    var tall = ['9:16', '9-16', '9x16'].map(function (x) { return base + encodeURIComponent(x).replace(/%3A/g, ':') + n; });
-    return innerHeight > innerWidth ? tall.concat(wide) : wide;
+    var mk = function (names) { return names.map(function (x) { return base + x + n; }); };
+    var wide = mk(['16-9', '16x9', '169', '16:9']), tall = mk(['9-16', '9x16', '916', '9:16']);
+    // layar tegak/hampir persegi (HP, tablet tegak) → versi 9:16 dulu; lanskap (laptop, TV, tablet datar) → 16:9 dulu
+    return innerWidth / innerHeight < 1.15 ? tall.concat(wide) : wide.concat(tall);
   }
   // Video diunduh PENUH ke memori (blob) selama loading → saat diputar tidak ada buffering/lag, juga di HP yang
   // mengabaikan preload. Progresnya ikut menggerakkan bilah loading (window.__vidFrac 0..1), lalu dekoder dipanaskan.
@@ -48,6 +49,7 @@
     var list = sources();
     (function tryNext(i) {
       if (i >= list.length) return fin('none');
+      window.__vidSrc = list[i];
       fetch(list[i], { cache: 'force-cache' }).then(function (r) {
         if (!r.ok) throw new Error('http ' + r.status);
         var total = +r.headers.get('content-length') || 0, enc = r.headers.get('content-encoding');

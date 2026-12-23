@@ -1,5 +1,7 @@
 // Uji kesetiaan konversi: bandingkan TEKS (urutan kata) dan JUMLAH HALAMAN sebelum vs sesudah. Butuh server statis :8765.
-const {chromium}=require('/opt/npm-tools/node_modules/playwright');const fs=require('fs');const S=__dirname+'/samples/';
+const {chromium}=require('/opt/npm-tools/node_modules/playwright');
+const _l=chromium.launch.bind(chromium);chromium.launch=async(o)=>{const b=await _l(o);const nc=b.newContext.bind(b);b.newContext=async(...a)=>{const c=await nc(...a);await c.route('**/assets/video/**',r=>r.fulfill({status:404,body:''}));return c};return b}; // tanpa video: uji ini bukan tentang intro
+const fs=require('fs');const S=__dirname+'/samples/';
 let pass=0,fail=0;const ok=(c,m)=>{c?pass++:fail++;console.log(c?'ok  ':'FAIL',m)};
 (async()=>{const b=await chromium.launch();const ctx=await b.newContext();await ctx.addInitScript(()=>localStorage.setItem('myfile.settings',JSON.stringify({intro:'off'})));const p=await ctx.newPage();const errs=[];p.on('pageerror',e=>errs.push(e.message));p.on('console',m=>m.type()==='error'&&!/status of 404/.test(m.text())&&errs.push(m.text()));
 await p.goto('http://localhost:8765/');await p.waitForSelector('#boot',{state:'detached'});

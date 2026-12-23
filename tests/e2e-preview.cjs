@@ -1,4 +1,6 @@
-const {chromium}=require('/opt/npm-tools/node_modules/playwright');const U='http://localhost:8765/';
+const {chromium}=require('/opt/npm-tools/node_modules/playwright');
+const _l=chromium.launch.bind(chromium);chromium.launch=async(o)=>{const b=await _l(o);const nc=b.newContext.bind(b);b.newContext=async(...a)=>{const c=await nc(...a);await c.route('**/assets/video/**',r=>r.fulfill({status:404,body:''}));return c};return b}; // tanpa video: uji ini bukan tentang intro
+const U='http://localhost:8765/';
 let pass=0,fail=0;const ok=(c,m)=>{c?pass++:(fail++,console.log('FAIL',m));console.log(c?'ok  ':'FAIL',m)};
 (async()=>{const b=await chromium.launch();const errs=[];const ctx0=await b.newContext({viewport:{width:1360,height:900}});await ctx0.addInitScript(()=>{try{localStorage.setItem('myfile.settings',JSON.stringify({intro:'off'}))}catch(e){}});const p=await ctx0.newPage();
 p.on('console',m=>m.type()==='error'&&!/status of 404/.test(m.text())&&errs.push(m.text()));p.on('pageerror',e=>errs.push('PE '+e.message));
