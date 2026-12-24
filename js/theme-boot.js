@@ -41,8 +41,9 @@
     d.setAttribute('data-theme', t);
     window.__colors.apply(s, t);
     if (s.lite) d.classList.add('lite');
-    var D = { accent: 'gold', density: 'comfy', fs: 'md', radius: 'soft', motion: 'full', bg: 'rich', heading: 'serif' };
-    for (var k in D) d.setAttribute('data-' + k, typeof s[k] === 'string' && /^[a-z]{2,8}$/.test(s[k]) ? s[k] : D[k]);
+    if (+s.glassBlur >= 4 && +s.glassBlur <= 48) d.style.setProperty('--gl-blur', (+s.glassBlur) + 'px');
+    var D = { accent: 'gold', density: 'comfy', fs: 'md', radius: 'soft', motion: 'full', bg: 'rich', heading: 'serif', style: 'classic' };
+    for (var k in D) d.setAttribute('data-' + k, typeof s[k] === 'string' && /^[a-z]{2,9}$/.test(s[k]) ? s[k] : D[k]);
     d.classList.add('intro-on'); // video pembuka selalu diputar (hanya dilewati bila berkas video tidak ada / gagal dimuat)
   } catch (e) { /* storage diblokir: pakai default */ }
   // Urutan: loading dulu → setelah 100% video pembuka (window.__reveal dipanggil dari main.js) → aplikasi.

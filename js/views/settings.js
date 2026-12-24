@@ -11,6 +11,7 @@ import { confirmDialog } from '../components/confirm.js';
 import { toast } from '../components/toast.js';
 import { getUserGoogle, getGoogleConfig, setGoogleConfig, clearGoogleConfig } from '../core/google-config.js';
 import { createDrive } from '../core/drive.js';
+import { PHOTOS, saveCustom, clearCustom, clearAllCustom, hasCustom, reroll } from '../core/bgphoto.js';
 
 const SW_COLOR = { gold: '#D1B46A', rose: '#e59cab', emerald: '#72cea0', sky: '#7db8ee', violet: '#b9a0f3', mono: '#F2EFE9' };
 const SW = [
@@ -39,6 +40,24 @@ export function mount(root) {
             <div><h4 id="lk-theme">Tema</h4><p>Obsidian gelap, alabaster terang, atau ikuti pengaturan perangkat.</p></div>
             <div class="theme-cards" role="radiogroup" aria-labelledby="lk-theme">
               ${[['dark', 'Gelap', 'tc-dark'], ['light', 'Terang', 'tc-light'], ['auto', 'Ikuti sistem', 'tc-auto']].map(([v, l, c]) => html`<label class="theme-card"><input type="radio" name="lk-theme" data-look="theme" value="${v}" ${settings.theme === v ? 'checked' : ''}><span><span class="tc-prev ${c}"></span>${l}</span></label>`)}
+            </div>
+          </div>
+          <div class="look-row">
+            <div><h4 id="lk-style">Gaya tema</h4><p>Klasik (obsidian &amp; champagne) atau <b>Glassmorphism 2.0</b>: kaca buram berlapis, tepi bercahaya, kilau yang mengikuti penunjuk, di atas foto latar.</p></div>
+            <div class="style-cards" role="radiogroup" aria-labelledby="lk-style">
+              ${LOOK.style.map(([v, l, h]) => html`<label class="theme-card"><input type="radio" name="lk-style" data-look="style" value="${v}" ${settings.style === v ? 'checked' : ''}><span><span class="sc-prev ${v === 'glass' ? 'sc-glass' : 'sc-classic'}"></span>${l}<small class="faint" style="font-weight:500">${h}</small></span></label>`)}
+            </div>
+          </div>
+          <div class="look-row" id="glassOpts">
+            <div><h4 id="lk-photo">Foto latar Glass 2.0</h4><p>Pilih foto berbeda untuk tema gelap &amp; terang. “Acak” memilih foto baru tiap sesi. Foto sendiri hanya disimpan di perangkat ini.</p></div>
+            <div class="ph-group-wrap" style="display:grid;gap:18px;width:100%">
+              ${['dark', 'light'].map((m) => html`<div class="ph-group"><h5>Tema ${m === 'dark' ? 'gelap' : 'terang'}</h5>
+                <div class="ph-grid" role="radiogroup" aria-label="Foto tema ${m === 'dark' ? 'gelap' : 'terang'}">
+                  ${[['random', 'Acak', ''], ...PHOTOS[m].map(([id, n]) => [id, n, id]), ['custom', 'Foto saya', ''], ['none', 'Tanpa foto', '']].map(([id, n, th]) => html`<label class="ph-opt"><input type="radio" name="ph-${m}" data-photo="${m}" value="${id}" ${settings[m === 'dark' ? 'photoDark' : 'photoLight'] === id ? 'checked' : ''}><span><i class="ph-th" ${th ? raw(`style="background-image:url('assets/bg/t-${th}.jpg')"`) : ''}>${id === 'random' ? raw('🎲') : id === 'custom' ? raw('🖼') : id === 'none' ? raw('∅') : ''}</i>${n}</span></label>`)}
+                </div>
+                <div class="ph-actions"><label class="btn btn-ghost btn-sm" style="cursor:pointer">Unggah foto…<input class="ph-file" type="file" accept="image/*" data-up="${m}"></label><button class="btn btn-ghost btn-sm" type="button" data-reroll="${m}">Acak ulang</button><button class="btn btn-ghost btn-sm" type="button" data-delcustom="${m}">Hapus foto saya</button><span class="hint" data-phmsg="${m}" role="status"></span></div>
+              </div>`)}
+              <div class="cc-row"><label class="cc-l" for="glBlur">Kekuatan kaca (blur)</label><input class="cc-range" id="glBlur" type="range" min="4" max="48" step="2" value="${settings.glassBlur}"><span class="cc-val" id="glBlurVal">${settings.glassBlur}px</span></div>
             </div>
           </div>
           <div class="look-row">
@@ -113,11 +132,6 @@ export function mount(root) {
           </ol>
           <p class="hint">Hanya folder/file yang dibagikan “siapa saja yang memiliki link” yang bisa dibaca dengan API key. Dokumen Google (Docs/Sheets/Slides) diekspor ke PDF (batas ±10 MB).</p>
         </details>
-      <div class="look-row">
-          <div><h4 id="lk-vol">Volume suara klik</h4><p>Dari kecil sampai kuat. Geser lalu lepas untuk mencoba.</p></div>
-          <div class="cc-row"><span class="cc-val" aria-hidden="true">Kecil</span><input class="cc-range" id="sfxVol" type="range" min="5" max="100" step="5" value="${settings.sfxVol}" aria-labelledby="lk-vol"><span class="cc-val" aria-hidden="true">Kuat</span><span class="cc-val" id="sfxVolVal">${settings.sfxVol}%</span></div>
-        </div>
-      </div>
       </section>
 
       <section class="card panel mt" aria-labelledby="data-h">
@@ -131,10 +145,13 @@ export function mount(root) {
       </section>`);
   }
 
-  root.addEventListener('change', (e) => {
+  root.addEventListener('change', async (e) => {
     if (e.target.dataset?.look === 'accent' && e.target.value === 'custom' && !settings.accentHex) setSetting('accentHex', (root.querySelector('#ccAcc')?.value || '#d1b46a').toLowerCase());
     if (e.target.dataset?.look) { setSetting(e.target.dataset.look, e.target.value); if (e.target.dataset.look.startsWith('sfx')) sfx.preview(e.target.dataset.look, e.target.value); }
     if (e.target.id === 'lvlSel') setSetting('level', e.target.value);
+    if (e.target.dataset?.photo && e.target.value === 'custom' && !(await hasCustom(e.target.dataset.photo))) { const mm = root.querySelector(`[data-phmsg="${e.target.dataset.photo}"]`); if (mm) mm.textContent = 'Belum ada foto Anda. Klik “Unggah foto…”.'; }
+    if (e.target.dataset?.photo) setSetting(e.target.dataset.photo === 'dark' ? 'photoDark' : 'photoLight', e.target.value);
+    if (e.target.dataset?.up) { const m = e.target.dataset.up, f = e.target.files?.[0], msg = root.querySelector(`[data-phmsg="${m}"]`); e.target.value = ''; if (f) saveCustom(m, f).then(() => { setSetting(m === 'dark' ? 'photoDark' : 'photoLight', 'custom'); root.querySelectorAll(`[data-photo="${m}"]`).forEach((r) => { r.checked = r.value === 'custom'; }); if (msg) msg.textContent = 'Foto dipakai ✓'; }).catch((er) => { if (msg) msg.textContent = er.message; }); }
     if (e.target.id === 'sfxVol') { setSetting('sfxVol', +e.target.value); sfx.preview('sfxVol'); }
   });
 
@@ -147,11 +164,16 @@ export function mount(root) {
     else if (id === 'ccAccHex') { let x = e.target.value.trim(); if (x && x[0] !== '#') x = '#' + x; if (HEX.test(x)) { setAcc(x); const p = root.querySelector('#ccAcc'); if (p) p.value = x.toLowerCase(); } }
     else if (id === 'ccBg') { setSetting('bgHex', e.target.value.toLowerCase()); if (!+settings.bgAmt) { setSetting('bgAmt', 18); root.querySelector('#ccBgAmt').value = 18; root.querySelector('#ccBgVal').textContent = '18%'; } }
     else if (id === 'ccBgAmt') { setSetting('bgAmt', +e.target.value); root.querySelector('#ccBgVal').textContent = e.target.value + '%'; if (!settings.bgHex) { setSetting('bgHex', root.querySelector('#ccBg').value); } }
+    else if (id === 'glBlur') { setSetting('glassBlur', +e.target.value); root.querySelector('#glBlurVal').textContent = e.target.value + 'px'; }
     else if (id === 'sfxVol') { root.querySelector('#sfxVolVal').textContent = e.target.value + '%'; }
   });
   root.addEventListener('click', (e) => { if (e.target.closest('#ccBgReset')) { setSetting('bgHex', ''); setSetting('bgAmt', 18); root.querySelector('#ccBgAmt').value = 18; root.querySelector('#ccBgVal').textContent = '18%'; } });
 
   root.addEventListener('click', async (e) => {
+    const rr = e.target.closest('[data-reroll]');
+    if (rr) { const m = rr.dataset.reroll; setSetting(m === 'dark' ? 'photoDark' : 'photoLight', 'random'); root.querySelectorAll(`[data-photo="${m}"]`).forEach((r) => { r.checked = r.value === 'random'; }); reroll(m); return; }
+    const dc = e.target.closest('[data-delcustom]');
+    if (dc) { const m = dc.dataset.delcustom; await clearCustom(m); const k = m === 'dark' ? 'photoDark' : 'photoLight'; if (settings[k] === 'custom') { setSetting(k, 'random'); root.querySelectorAll(`[data-photo="${m}"]`).forEach((r) => { r.checked = r.value === 'random'; }); } toast('Foto Anda dihapus dari perangkat ini.'); return; }
     const sw = e.target.closest('[data-sw]');
     if (sw) {
       const k = sw.dataset.sw, on = !settings[k];
@@ -179,12 +201,12 @@ export function mount(root) {
       return;
     }
     if (e.target.closest('#gClear')) { clearGoogleConfig(); draw(); toast('Kunci Google dihapus dari browser ini.'); return; }
-    if (e.target.closest('#lookReset')) { for (const k of [...Object.keys(LOOK), 'theme']) setSetting(k, DEFAULTS[k]); draw(); toast('Penampilan dikembalikan ke bawaan.'); return; }
+    if (e.target.closest('#lookReset')) { for (const k of [...Object.keys(LOOK), 'theme', 'photoDark', 'photoLight', 'glassBlur']) setSetting(k, DEFAULTS[k]); draw(); toast('Penampilan dikembalikan ke bawaan.'); return; }
     if (e.target.closest('#resetSet')) { resetSettings(); draw(); toast('Pengaturan dikembalikan ke bawaan.'); }
     if (e.target.closest('#clrHist')) { clearHistory(); toast('Riwayat dihapus.'); }
     if (e.target.closest('#wipe')) {
       if (!(await confirmDialog({ title: 'Hapus semua data MyFile?', body: 'Pengaturan, riwayat, dan salinan file tersimpan akan dihapus, dan My Files dikosongkan. File asli di perangkat Anda tidak tersentuh.', okText: 'Hapus semua', danger: true }))) return;
-      await ws.wipePersisted().catch(() => {});
+      await ws.wipePersisted().catch(() => {}); await clearAllCustom().catch(() => {});
       try { localStorage.removeItem('myfile.settings'); localStorage.removeItem('myfile.history'); clearGoogleConfig(); } catch { /* abaikan */ }
       ws.clear(); clearHistory(); resetSettings(); draw();
       toast('Semua data MyFile dihapus.');

@@ -1,6 +1,7 @@
 /* Boot berurutan dengan progres NYATA: setiap langkah di bawah benar-benar dimuat sebelum bilah maju. */
 import { sfx } from './core/sfx.js';
 import './core/themefx.js';
+import './core/bgphoto.js';
 sfx.init();
 const $ = (s) => document.querySelector(s);
 const t0 = performance.now();

@@ -17,6 +17,10 @@ export const DEFAULTS = {
   motion: 'full',     // full | calm | off
   bg: 'rich',         // rich | plain
   heading: 'serif',   // serif | sans
+  style: 'classic',   // classic | glass (Glassmorphism 2.0)
+  photoDark: 'random',  // latar foto tema gelap: random | d1..d6 | custom | none
+  photoLight: 'random', // latar foto tema terang: random | l1..l6 | custom | none
+  glassBlur: 24,      // kekuatan blur kaca (px) 4–48
   accentHex: '',      // warna aksen kustom (#rrggbb) bila accent === 'custom'
   bgHex: '',          // nuansa latar kustom (#rrggbb), kosong = bawaan
   bgAmt: 18,          // kekuatan nuansa latar 0–45 (%)
@@ -28,6 +32,7 @@ export const DEFAULTS = {
 /** Pilihan Penampilan: [nilai, label, keterangan]. Satu sumber untuk UI Pengaturan. */
 export const LOOK = {
   accent: [['gold', 'Champagne'], ['rose', 'Mawar'], ['emerald', 'Zamrud'], ['sky', 'Langit'], ['violet', 'Ungu'], ['mono', 'Monokrom'], ['custom', 'Kustom']],
+  style: [['classic', 'Klasik', 'Obsidian & champagne'], ['glass', 'Glass 2.0', 'Kaca bening, foto latar']],
   density: [['comfy', 'Nyaman', 'Lega, mudah disentuh'], ['compact', 'Ringkas', 'Lebih banyak isi per layar']],
   fs: [['sm', 'Kecil'], ['md', 'Sedang'], ['lg', 'Besar']],
   radius: [['sharp', 'Tegas'], ['soft', 'Lembut'], ['round', 'Bulat']],
@@ -37,7 +42,7 @@ export const LOOK = {
   sfxClick: [['lembut', 'Lembut', 'Tik halus & bersih'], ['kaca', 'Kaca', 'Denting kristal singkat'], ['kayu', 'Kayu', 'Ketukan hangat'], ['mekanik', 'Mekanik', 'Klik tombol papan ketik'], ['off', 'Senyap', 'Tanpa suara klik']],
   sfxCue: [['mewah', 'Mewah', 'Denting & arpeggio elegan'], ['off', 'Senyap', 'Tanpa suara khusus']],
 };
-const ATTR = ['accent', 'density', 'fs', 'radius', 'motion', 'bg', 'heading'];
+const ATTR = ['style', 'accent', 'density', 'fs', 'radius', 'motion', 'bg', 'heading'];
 
 function load() {
   try { return { ...DEFAULTS, ...JSON.parse(localStorage.getItem(KEY) || '{}') }; }
@@ -58,6 +63,8 @@ export function applyTheme() {
   document.documentElement.setAttribute('data-theme', resolvedTheme());
   document.documentElement.classList.toggle('lite', !!settings.lite);
   window.__colors?.apply(settings, resolvedTheme());
+  const gb = +settings.glassBlur; if (gb >= 4 && gb <= 48) document.documentElement.style.setProperty('--gl-blur', gb + 'px');
+  globalThis.__bgPhoto?.update();
   for (const k of ATTR) {
     const v = LOOK[k].some(([x]) => x === settings[k]) ? settings[k] : DEFAULTS[k];
     document.documentElement.setAttribute('data-' + k, v);
