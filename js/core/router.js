@@ -37,7 +37,7 @@ export function start({ root, onRoute, onLoaded }) {
       if (my !== seq) return; // navigasi lain sudah menggantikan
       root.innerHTML = '';
       const host = document.createElement('div');
-      host.className = 'view';
+      host.className = 'view' + (/^\/tools\/[^/]+/.test(path) ? ' view-tool' : '');
       root.appendChild(host);
       cleanup = (await mod.mount(host, { path, navigate })) || null;
     } catch (e) {

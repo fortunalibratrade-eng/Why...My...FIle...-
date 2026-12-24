@@ -30,8 +30,8 @@ await p.goto(U+'#/tools/compress');await p.waitForSelector('#pv');await p.click(
 await p.click('[data-pv-run]');await p.waitForTimeout(3000);
 ok(await p.locator('.pv-after img').count()===1,'compress: pratinjau manual tampil');
 // regresi: menu saat halaman sudah di-scroll
-await p.goto(U+'#/tools');await p.waitForTimeout(600);await p.evaluate(()=>scrollTo(0,1400));await p.waitForTimeout(300);await p.mouse.click(60,34);await p.waitForTimeout(900);
-ok(await p.evaluate(()=>scrollY)===1400,'menu dibuka saat scroll: posisi tidak melompat');
+await p.goto(U+'#/tools');await p.waitForTimeout(600);await p.evaluate(()=>scrollTo(0,600));await p.waitForTimeout(300);await p.mouse.click(60,34);await p.waitForTimeout(900);
+ok(await p.evaluate(()=>scrollY)===600,'menu dibuka saat scroll: posisi tidak melompat');
 ok(await p.evaluate(()=>{const r=document.getElementById('menuPanel').getBoundingClientRect();return r.top>=60&&r.top<=100}),'menu muncul tepat di bawah header saat di-scroll');
 await p.keyboard.press('Escape');await p.waitForTimeout(500);
 // menu author

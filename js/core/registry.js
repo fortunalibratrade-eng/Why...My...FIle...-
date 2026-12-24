@@ -26,7 +26,7 @@ export const TOOLS = [
   { id: 'pdf2img', cat: 'dari', icon: 'download', title: 'PDF ke gambar', desc: 'Ubah setiap halaman menjadi JPG atau PNG.', load: pg('mountPdf2Img') },
   { id: 'pdf2text', cat: 'dari', icon: 'rename', title: 'PDF ke teks', desc: 'Ambil teks dari PDF berisi teks asli (bukan hasil scan).', load: pg('mountText') },
   { id: 'merge', cat: 'atur', icon: 'merge', title: 'Gabungkan PDF', desc: 'Satukan banyak PDF menjadi satu, urut menurut nomor atau pilihan Anda.', load: () => import('../tools/merge.js'), popular: true },
-  { id: 'split', cat: 'atur', icon: 'split', title: 'Pisahkan PDF', desc: 'Satu file per halaman, atau ekstrak halaman tertentu seperti 1-3, 5, 8-.', load: () => import('../tools/split.js') },
+  { id: 'split', popular: true, cat: 'atur', icon: 'split', title: 'Pisahkan PDF', desc: 'Satu file per halaman, atau ekstrak halaman tertentu seperti 1-3, 5, 8-.', load: () => import('../tools/split.js') },
   { id: 'remove', cat: 'atur', icon: 'trash', title: 'Hapus halaman', desc: 'Buang halaman yang tidak diperlukan dari PDF.', load: pg('mountRemove') },
   { id: 'organize', cat: 'atur', icon: 'grid', title: 'Organisir halaman', desc: 'Lihat miniatur, putar, hapus, dan geser urutan halaman.', load: () => import('../tools/organize.js').then((m) => ({ mount: m.mountOrganize })) },
   { id: 'compress', cat: 'optimal', icon: 'compress', title: 'Kompres PDF', desc: 'Perkecil ukuran dengan tiga tingkat; hasil yang tidak lebih kecil tidak ditawarkan.', load: () => import('../tools/compress.js'), popular: true },

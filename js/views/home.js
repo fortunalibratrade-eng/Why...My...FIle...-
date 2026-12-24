@@ -38,6 +38,7 @@ export function mount(root, { navigate }) {
         <p>Tempel link folder dari Google Drive, lihat semua isinya, unduh sebagai ZIP, lalu olah PDF dan gambar langsung di browser. Tidak ada server MyFile, tanpa akun.</p>
       </section>
 
+      <div class="split">
       <section class="card panel" aria-labelledby="cloud-h">
         <div class="step-head"><span class="step-num">LANGKAH 01</span></div>
         <h2 id="cloud-h">Masukkan tautan folder</h2>
@@ -55,6 +56,7 @@ export function mount(root, { navigate }) {
           <a class="btn btn-ghost" href="#/import">Semua cara impor ${ico('arrow')}</a>
         </div>
       </section>
+      </div>
 
       <div id="dyn"></div>
 

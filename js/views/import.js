@@ -17,6 +17,7 @@ export function mount(root, { navigate }) {
       <p>Semua impor terjadi di perangkat Anda. File dibaca langsung dari disk saat diproses dan tidak dikirim ke server mana pun.</p>
     </section>
 
+    <div class="split">
     <section class="card panel" aria-labelledby="ic">
       <div class="step-head"><span class="step-num">CARA 01</span></div>
       <h2 id="ic">Tautan folder awan</h2>
@@ -30,7 +31,9 @@ export function mount(root, { navigate }) {
       <p class="sub">PDF, gambar, atau jenis file apa pun. Anda juga bisa menjatuhkan folder atau ZIP langsung ke area ini.</p>
       <div id="dz"></div>
     </section>
+    </div>
 
+    <div class="split">
     <section class="card panel" aria-labelledby="i2">
       <div class="step-head"><span class="step-num">CARA 03</span></div>
       <h2 id="i2">Folder dari perangkat</h2>
@@ -46,10 +49,11 @@ export function mount(root, { navigate }) {
       <h2 id="i3">Dari layanan awan lain</h2>
       <ol class="help-list">
         <li>Buka folder di layanannya, lalu <b>Unduh</b> sebagai satu file <b>.zip</b>.</li>
-        <li>Jatuhkan ZIP itu ke area <b>Cara 02</b> di atas.</li>
+        <li>Jatuhkan ZIP itu ke area <b>Cara 02</b>.</li>
         <li>${settings.autoUnzip ? html`ZIP <b>diekstrak otomatis</b> di browser Anda; isinya langsung muncul di My Files.` : html`Aktifkan <b>Ekstrak ZIP otomatis</b> di Pengaturan agar isinya langsung muncul di My Files.`}</li>
       </ol>
-    </section>`);
+    </section>
+    </div>`);
 
   const off = mountCloudImport(root.querySelector('#cloud'), { navigate });
   mountDropzone(root.querySelector('#dz'), {

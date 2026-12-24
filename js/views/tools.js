@@ -14,14 +14,14 @@ export function mount(root) {
         <div class="rule"></div>
         <p>${TOOLS.length} fitur dalam ${CATEGORIES.length} kelompok, semuanya berjalan di browser dan memakai file dari My Files. Hasil tidak pernah menimpa file asli.</p>
       </section>
-      <div class="input-field" style="margin-bottom:8px">${ico('search')}<input id="tq" type="search" placeholder="Cari fitur… (mis. gabung, kompres, watermark)" aria-label="Cari fitur" value="${q}" autocomplete="off"></div>
-      ${cats.length ? cats.map(([id, name, sub, list]) => html`
-        <div class="cat-head"><div class="overline" style="margin:0">${name}</div><small>${sub}</small></div>
-        <section class="grid grid-2" aria-label="${name}">${list.map((f) => html`
-          <a class="card feat-card" href="#${f.path}">
+      <div class="input-field">${ico('search')}<input id="tq" type="search" placeholder="Cari fitur… (mis. gabung, kompres, watermark)" aria-label="Cari fitur" value="${q}" autocomplete="off"></div>
+      ${cats.length ? html`<div class="cat-cols">${cats.map(([id, name, sub, list]) => html`
+        <div class="cat-block"><div class="cat-head"><div class="overline" style="margin:0">${name}</div><small>${sub}</small></div>
+        <section class="grid cat-list" aria-label="${name}">${list.map((f) => html`
+          <a class="card feat-card compact" href="#${f.path}">
             <div class="feat-top"><div class="feat-num">${f.num}</div><div class="feat-ico">${ico(f.icon, { size: 18 })}</div></div>
             <h3>${f.title}${f.locked ? html` <span class="badge">${ico('lock', { size: 11 })} terkunci</span>` : ''}</h3><div class="feat-rule"></div><p>${f.desc}</p>
-          </a>`)}</section>`) : html`<div class="notice warn mt">${ico('info')}<span>Tidak ada fitur yang cocok dengan “${q}”.</span></div>`}
+          </a>`)}</section></div>`)}</div>` : html`<div class="notice warn mt">${ico('info')}<span>Tidak ada fitur yang cocok dengan “${q}”.</span></div>`}
       <div class="notice mt">${ico('info')}<span><b>Batas jujur konversi di browser:</b> file Office dibuat ulang dari <i>isi</i> (teks, judul, tabel, gambar) — tata letak, font, dan gaya dokumen asli tidak dipertahankan. Format lama (.doc, .xls, .ppt) tidak dapat dibaca atau dibuat. Belum tersedia karena butuh server/mesin khusus: OCR untuk PDF scan, kunci/buka kata sandi PDF, dan redaksi permanen.</span></div>`);
     if (keepFocus) { const i = root.querySelector('#tq'); i.focus(); i.setSelectionRange(q.length, q.length); }
   }
