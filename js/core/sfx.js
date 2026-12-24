@@ -4,7 +4,7 @@
    Browser baru mengizinkan suara setelah gestur pertama; klik pertama itulah yang membukanya. */
 import { settings } from './settings.js';
 
-let ctx = null, master = null, verb = null, echo = null, last = 0;
+let ctx = null, master = null, verb = null, echo = null, last = 0, scale = 1, lastPop = 0;
 const SEL = 'button, a[href], [role="button"], [role="tab"], [role="menuitem"], [role="switch"], summary, select, input[type="checkbox"], input[type="radio"], input[type="button"], input[type="submit"], .btn, [data-go], [data-act]';
 
 export const CLICK_KINDS = ['lembut', 'kaca', 'kayu', 'mekanik', 'off'];
@@ -30,13 +30,13 @@ const noiseBuf = (sec) => { const n = Math.floor(ctx.sampleRate * sec), b = ctx.
 function tone(f, t, { dur = 0.6, vol = 0.07, type = 'sine', att = 0.008, wet = 0, glide = 0, to = master } = {}) {
   const o = ctx.createOscillator(), g = ctx.createGain();
   o.type = type; o.frequency.setValueAtTime(f, t); if (glide) o.frequency.exponentialRampToValueAtTime(f * glide, t + dur * 0.5);
-  g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(vol, t + att); g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+  g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(Math.max(0.0002, vol * scale), t + att); g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
   o.connect(g); g.connect(to); if (wet) { const w = ctx.createGain(); w.gain.value = wet; g.connect(w); w.connect(verb); w.connect(echo); }
   o.start(t); o.stop(t + dur + 0.05);
 }
 function hit(t, { f = 3000, q = 1, vol = 0.05, dur = 0.02, type = 'highpass' } = {}) {
   const s = ctx.createBufferSource(); s.buffer = noiseBuf(dur + 0.01); const fl = ctx.createBiquadFilter(); fl.type = type; fl.frequency.value = f; fl.Q.value = q;
-  const g = ctx.createGain(); g.gain.setValueAtTime(vol, t); g.gain.exponentialRampToValueAtTime(0.0001, t + dur); s.connect(fl); fl.connect(g); g.connect(master); s.start(t); s.stop(t + dur + 0.02);
+  const g = ctx.createGain(); g.gain.setValueAtTime(Math.max(0.0002, vol * scale), t); g.gain.exponentialRampToValueAtTime(0.0001, t + dur); s.connect(fl); fl.connect(g); g.connect(master); s.start(t); s.stop(t + dur + 0.02);
 }
 
 const CLICKS = {
@@ -77,16 +77,26 @@ export const sfx = {
   async click(kind = settings.sfxClick) {
     if (kind === 'off' || !CLICKS[kind]) return;
     const now = performance.now(); if (now - last < 60) return; last = now;
-    if (await ready()) CLICKS[kind](ctx.currentTime + 0.005, 0.96 + Math.random() * 0.08);
+    if (!(await ready())) return;
+    // volume 5–100 → skala 0.08–2.2 (kurva eksponensial agar geser terasa merata dari "kecil" ke "kuat")
+    const v = Math.max(5, Math.min(100, +settings.sfxVol || 60)); scale = 2.2 * Math.pow(v / 100, 1.7);
+    try { CLICKS[kind](ctx.currentTime + 0.005, 0.96 + Math.random() * 0.08); } finally { scale = 1; }
   },
   /** previewStart | previewReady | success | error — mengikuti pilihan "Suara khusus". */
   async cue(name, force = false) {
     if (!force && settings.sfxCue === 'off') return;
     if (CUES[name] && await ready()) CUES[name](ctx.currentTime + 0.01);
   },
+  /** "Plip" gelembung pecah (animasi ganti tema); ukuran gelembung menentukan nada. */
+  async pop(r = 20) {
+    if (settings.sfxCue === 'off') return; const now = performance.now(); if (now - lastPop < 70) return; lastPop = now;
+    if (!(await ready())) return; const t = ctx.currentTime + 0.005, f = 1500 - Math.min(r, 60) * 14 + Math.random() * 260;
+    tone(f, t, { dur: 0.13, vol: 0.05, glide: 1.9, wet: 0.35 }); hit(t, { f: 4500, vol: 0.015, dur: 0.02 });
+  },
   /** Dipakai Pengaturan untuk mencoba pilihan yang baru dipilih. */
   async preview(key, value) {
     if (key === 'sfxClick') { last = 0; return this.click(value); }
+    if (key === 'sfxVol') { last = 0; return this.click(); }
     if (key === 'sfxCue' && value !== 'off') { await this.cue('previewReady', true); setTimeout(() => this.cue('success', true), 700); }
   },
   /** Pasang pendengar global (sekali). */

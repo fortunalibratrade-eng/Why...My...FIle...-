@@ -34,11 +34,11 @@ ok(p.url().endsWith('#/settings'),'klik item menu pindah halaman');
 ok(await p.evaluate(()=>document.getElementById('menuPanel').hidden),'menu menutup setelah pindah halaman');
 // --- penampilan
 await p.click('[data-look=accent][value=rose]',{force:true});await p.click('[data-look=density][value=compact]',{force:true});await p.click('[data-look=radius][value=round]',{force:true});await p.click('[data-look=fs][value=lg]',{force:true});await p.click('[data-look=theme][value=light]',{force:true});
-let a=await p.evaluate(()=>{const d=document.documentElement.dataset;return [d.accent,d.density,d.radius,d.fs,d.theme].join()});ok(a==='rose,compact,round,lg,light','atribut penampilan langsung terpasang: '+a);
+await p.waitForTimeout(1000);let a=await p.evaluate(()=>{const d=document.documentElement.dataset;return [d.accent,d.density,d.radius,d.fs,d.theme].join()});ok(a==='rose,compact,round,lg,light','atribut penampilan langsung terpasang: '+a);
 await p.reload();
 a=await p.evaluate(()=>{const d=document.documentElement.dataset;return [d.accent,d.density,d.radius,d.fs,d.theme].join()});ok(a==='rose,compact,round,lg,light','penampilan tersimpan setelah reload');
 await p.waitForSelector('#boot',{state:'detached',timeout:8000});
-await p.click('#lookReset');await p.waitForTimeout(300);
+await p.click('#lookReset');await p.waitForTimeout(1000);
 a=await p.evaluate(()=>{const d=document.documentElement.dataset;return [d.accent,d.density,d.radius,d.fs,d.theme].join()});ok(a==='gold,comfy,soft,md,dark','reset penampilan');
 await p.click('[data-look=motion][value=off]',{force:true});
 await p.click('#brandBtn');await p.waitForTimeout(150);ok(await p.getAttribute('#brandBtn','aria-expanded')==='true' && await p.evaluate(()=>!document.getElementById('menuPanel').hidden),'menu tanpa animasi tetap berfungsi');await p.keyboard.press('Escape');
@@ -54,7 +54,7 @@ const dlg=p.locator('dialog.modal[open] button').last();if(await dlg.count())awa
 await p.waitForSelector('.result-item',{timeout:15000});
 ok(await p.locator('.result-item').count()>=1,'hasil gabung muncul');
 // --- tema toggle header
-await p.click('#themeToggle');await p.waitForTimeout(200);ok(await p.evaluate(()=>document.documentElement.dataset.theme)==='light','tombol tema header bekerja');
+await p.click('#themeToggle');await p.waitForTimeout(1000);ok(await p.evaluate(()=>document.documentElement.dataset.theme)==='light','tombol tema header bekerja');
 // --- mobile
 const m=await b.newContext({viewport:{width:390,height:800}});await m.addInitScript(()=>{try{localStorage.setItem('myfile.settings',JSON.stringify({intro:'off'}))}catch(e){}});const mp=await m.newPage();
 await mp.goto(U);await mp.waitForSelector('#boot',{state:'detached',timeout:8000});

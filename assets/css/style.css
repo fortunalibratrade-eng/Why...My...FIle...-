@@ -706,3 +706,21 @@ select.input, .setting-row select { max-width: 100%; text-overflow: ellipsis; }
   .file-table tbody td:nth-child(5) { order: 4; flex: 0 0 auto; }
 }
 @media (pointer: coarse), (max-width: 820px) { summary { min-height: 44px; display: flex; align-items: center; } details > summary { padding-top: 10px; padding-bottom: 10px; } }
+
+/* ===== Ganti tema: semua warna berpindah perlahan (dipasang sementara oleh js/core/themefx.js) ===== */
+html.theme-fx, html.theme-fx *, html.theme-fx *::before, html.theme-fx *::after {
+  transition: background-color 1.25s ease, color 1.25s ease, border-color 1.25s ease, box-shadow 1.25s ease, fill 1.25s ease, stroke 1.25s ease, outline-color 1.25s ease !important;
+}
+.sw-dot.rainbow { background: conic-gradient(from 0deg, #ff5f6d, #ffc371, #f6ef6a, #6bf09a, #5ac8fa, #8e7cff, #ff6fd8, #ff5f6d); }
+.custom-colors { display: grid; gap: 14px; margin-top: 14px; padding: 16px; border: 1px solid var(--border); border-radius: var(--r-md); background: var(--surface); }
+.cc-row { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 14px; }
+.cc-row > label.cc-l { font-size: .8rem; color: var(--text-2); min-width: 120px; font-weight: 600; }
+input[type="color"].cc-pick { width: 52px; height: 40px; min-height: 40px !important; padding: 3px; border-radius: var(--r-sm); border: 1px solid var(--border-strong); background: var(--surface-2); cursor: pointer; }
+input.cc-hex { width: 110px; font-family: var(--font-mono); text-transform: uppercase; }
+input[type="range"].cc-range { flex: 1 1 160px; max-width: 280px; accent-color: var(--gold); height: 28px; cursor: pointer; }
+.cc-val { font-family: var(--font-mono); font-size: .78rem; color: var(--text-3); min-width: 44px; }
+.cc-prev { display: flex; gap: 8px; align-items: center; }
+.cc-prev i { width: 70px; height: 28px; border-radius: 8px; background: var(--gold); box-shadow: 0 0 0 1px var(--border-gold-strong); } .cc-prev b { height: 28px; padding: 0 12px; border-radius: 8px; display: inline-flex; align-items: center; font-size: .72rem; background: var(--surface-3); border: 1px solid var(--border-gold); color: var(--gold-bright); font-weight: 600; }
+.look-row > .custom-colors { grid-column: 1 / -1; }
+.custom-colors .cc-row { align-items: center; }
+@media (max-width: 560px) { .cc-row > label.cc-l { flex: 1 1 100%; } input.cc-hex { flex: 1 1 100px; } .cc-prev { flex: 1 1 100%; } input[type="range"].cc-range { max-width: none; } }

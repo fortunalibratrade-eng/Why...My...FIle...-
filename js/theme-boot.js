@@ -1,11 +1,45 @@
 /* Dijalankan sinkron di <head> agar semua pengaturan tampilan terpasang sebelum halaman tergambar (tanpa kilatan). */
 (function () {
   var d = document.documentElement;
+  // Warna kustom (aksen bebas + nuansa latar). Dipakai juga oleh settings.js lewat window.__colors.apply.
+  var HEX = /^#[0-9a-fA-F]{6}$/;
+  function rgb(h) { var n = parseInt(h.slice(1), 16); return [n >> 16 & 255, n >> 8 & 255, n & 255]; }
+  function hex(c) { return '#' + c.map(function (v) { v = Math.max(0, Math.min(255, Math.round(v))); return (v < 16 ? '0' : '') + v.toString(16); }).join(''); }
+  function toHsl(c) {
+    var r = c[0] / 255, g = c[1] / 255, b = c[2] / 255, mx = Math.max(r, g, b), mn = Math.min(r, g, b), l = (mx + mn) / 2, h = 0, s = 0, dd = mx - mn;
+    if (dd) { s = l > .5 ? dd / (2 - mx - mn) : dd / (mx + mn); h = mx === r ? (g - b) / dd + (g < b ? 6 : 0) : mx === g ? (b - r) / dd + 2 : (r - g) / dd + 4; h /= 6; }
+    return [h, s, l];
+  }
+  function fromHsl(a) {
+    var h = a[0], s = a[1], l = a[2];
+    if (!s) return [l * 255, l * 255, l * 255];
+    var q = l < .5 ? l * (1 + s) : l + s - l * s, p = 2 * l - q;
+    var f = function (t) { if (t < 0) t += 1; if (t > 1) t -= 1; return t < 1 / 6 ? p + (q - p) * 6 * t : t < .5 ? q : t < 2 / 3 ? p + (q - p) * (2 / 3 - t) * 6 : p; };
+    return [f(h + 1 / 3) * 255, f(h) * 255, f(h - 1 / 3) * 255];
+  }
+  function mix(a, b, t) { var x = rgb(a), y = rgb(b); return hex([x[0] + (y[0] - x[0]) * t, x[1] + (y[1] - x[1]) * t, x[2] + (y[2] - x[2]) * t]); }
+  var BASE = { dark: { '--bg-base': '#0D0C0A', '--bg-1': '#12110e', '--bg-2': '#0a0908', '--surface-3': '#181612' }, light: { '--bg-base': '#F2EFE9', '--bg-1': '#f6f3ee', '--bg-2': '#eae5da', '--surface-3': '#fffdf9' } };
+  window.__colors = {
+    valid: function (h) { return typeof h === 'string' && HEX.test(h); },
+    /** Aksen kustom: terang di tema gelap (L≥.64), gelap di tema terang (L≤.36) agar tetap terbaca; warna (hue) tetap pilihan pengguna. */
+    accent: function (h) { var a = toHsl(rgb(h)); return { d: hex(fromHsl([a[0], a[1], Math.max(a[2], .64)])), l: hex(fromHsl([a[0], a[1], Math.min(a[2], .36)])) }; },
+    apply: function (s, theme) {
+      var st = document.documentElement.style, P;
+      if (s.accent === 'custom' && HEX.test(s.accentHex || '')) { var a = window.__colors.accent(s.accentHex); st.setProperty('--ac-d', a.d); st.setProperty('--ac-l', a.l); }
+      else { st.removeProperty('--ac-d'); st.removeProperty('--ac-l'); }
+      P = BASE[theme === 'light' ? 'light' : 'dark'];
+      if (HEX.test(s.bgHex || '')) {
+        var amt = Math.max(0, Math.min(45, +s.bgAmt >= 0 ? +s.bgAmt : 18)) / 100;
+        for (var k in P) st.setProperty(k, mix(P[k], s.bgHex, k === '--surface-3' ? amt * .8 : amt));
+      } else for (var k2 in P) st.removeProperty(k2);
+    }
+  };
   try {
     var s = JSON.parse(localStorage.getItem('myfile.settings') || '{}');
     var t = s.theme || 'dark';
     if (t === 'auto') t = matchMedia('(prefers-color-scheme: light)').matches ? 'light' : 'dark';
     d.setAttribute('data-theme', t);
+    window.__colors.apply(s, t);
     if (s.lite) d.classList.add('lite');
     var D = { accent: 'gold', density: 'comfy', fs: 'md', radius: 'soft', motion: 'full', bg: 'rich', heading: 'serif' };
     for (var k in D) d.setAttribute('data-' + k, typeof s[k] === 'string' && /^[a-z]{2,8}$/.test(s[k]) ? s[k] : D[k]);

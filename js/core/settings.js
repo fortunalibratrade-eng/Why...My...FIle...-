@@ -17,13 +17,17 @@ export const DEFAULTS = {
   motion: 'full',     // full | calm | off
   bg: 'rich',         // rich | plain
   heading: 'serif',   // serif | sans
+  accentHex: '',      // warna aksen kustom (#rrggbb) bila accent === 'custom'
+  bgHex: '',          // nuansa latar kustom (#rrggbb), kosong = bawaan
+  bgAmt: 18,          // kekuatan nuansa latar 0–45 (%)
+  sfxVol: 60,         // volume suara klik 5–100
   sfxClick: 'lembut', // lembut | kaca | kayu | mekanik | off (suara klik tombol)
   sfxCue: 'mewah',    // mewah | off (suara khusus pratinjau & hasil selesai)
 };
 
 /** Pilihan Penampilan: [nilai, label, keterangan]. Satu sumber untuk UI Pengaturan. */
 export const LOOK = {
-  accent: [['gold', 'Champagne'], ['rose', 'Mawar'], ['emerald', 'Zamrud'], ['sky', 'Langit'], ['violet', 'Ungu'], ['mono', 'Monokrom']],
+  accent: [['gold', 'Champagne'], ['rose', 'Mawar'], ['emerald', 'Zamrud'], ['sky', 'Langit'], ['violet', 'Ungu'], ['mono', 'Monokrom'], ['custom', 'Kustom']],
   density: [['comfy', 'Nyaman', 'Lega, mudah disentuh'], ['compact', 'Ringkas', 'Lebih banyak isi per layar']],
   fs: [['sm', 'Kecil'], ['md', 'Sedang'], ['lg', 'Besar']],
   radius: [['sharp', 'Tegas'], ['soft', 'Lembut'], ['round', 'Bulat']],
@@ -53,6 +57,7 @@ export function resolvedTheme() {
 export function applyTheme() {
   document.documentElement.setAttribute('data-theme', resolvedTheme());
   document.documentElement.classList.toggle('lite', !!settings.lite);
+  window.__colors?.apply(settings, resolvedTheme());
   for (const k of ATTR) {
     const v = LOOK[k].some(([x]) => x === settings[k]) ? settings[k] : DEFAULTS[k];
     document.documentElement.setAttribute('data-' + k, v);
@@ -62,6 +67,11 @@ export function applyTheme() {
 export function setSetting(key, value) {
   settings[key] = value;
   save();
+  if (key === 'theme') {
+    // ganti tema dengan animasi gelembung pecah; tema baru dipasang di tengah efek lalu memudar perlahan
+    const fx = globalThis.__themeFx;
+    if (fx && fx.play(resolvedTheme(), () => { applyTheme(); emit('settings', { key, value }); })) return;
+  }
   applyTheme();
   emit('settings', { key, value });
 }

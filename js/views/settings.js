@@ -44,7 +44,19 @@ export function mount(root) {
           <div class="look-row">
             <div><h4 id="lk-accent">Warna aksen</h4><p>Dipakai untuk tombol, sorotan, dan logo.</p></div>
             <div class="look-opts swatches" role="radiogroup" aria-labelledby="lk-accent">
-              ${LOOK.accent.map(([v, l]) => html`<label class="look-opt"><input type="radio" name="lk-accent" data-look="accent" value="${v}" ${settings.accent === v ? 'checked' : ''}><span><i class="sw-dot" style="--sw:${SW_COLOR[v]}"></i>${l}</span></label>`)}
+              ${LOOK.accent.map(([v, l]) => html`<label class="look-opt"><input type="radio" name="lk-accent" data-look="accent" value="${v}" ${settings.accent === v ? 'checked' : ''}><span><i class="sw-dot ${v === 'custom' ? 'rainbow' : ''}" style="--sw:${SW_COLOR[v] || '#888'}"></i>${l}</span></label>`)}
+            </div>
+            <div class="custom-colors" id="customColors" ${settings.accent === 'custom' || settings.bgHex ? '' : ''}>
+              <div class="cc-row"><label class="cc-l" for="ccAcc">Warna aksen kustom</label>
+                <input class="cc-pick" id="ccAcc" type="color" value="${settings.accentHex || '#D1B46A'}" aria-label="Pilih warna aksen">
+                <input class="input cc-hex" id="ccAccHex" type="text" inputmode="text" maxlength="7" spellcheck="false" value="${settings.accentHex || '#D1B46A'}" aria-label="Kode warna aksen (#RRGGBB)">
+                <span class="cc-prev" aria-hidden="true"><i></i><b>Contoh tombol</b></span></div>
+              <p class="faint" style="font-size:.78rem;margin:-4px 0 0">Semua warna boleh. Agar tetap terbaca, kecerahan disesuaikan otomatis (lebih terang di tema gelap, lebih gelap di tema terang); rona warna tetap pilihan Anda.</p>
+              <div class="cc-row"><label class="cc-l" for="ccBg">Nuansa latar</label>
+                <input class="cc-pick" id="ccBg" type="color" value="${settings.bgHex || '#3a5a9a'}" aria-label="Pilih nuansa latar">
+                <input class="cc-range" id="ccBgAmt" type="range" min="0" max="45" step="1" value="${settings.bgAmt}" aria-label="Kekuatan nuansa latar">
+                <span class="cc-val" id="ccBgVal">${settings.bgAmt}%</span>
+                <button class="btn btn-ghost btn-sm" type="button" id="ccBgReset">Bawaan</button></div>
             </div>
           </div>
           ${[['density', 'Kepadatan', 'Seberapa lega jarak antar elemen.'], ['fs', 'Ukuran huruf', 'Memperbesar atau memperkecil seluruh teks.'], ['radius', 'Sudut', 'Ketegasan lengkung kartu dan tombol.'], ['heading', 'Huruf judul', 'Gaya tipografi judul halaman.'], ['motion', 'Animasi', 'Besar kecilnya gerak. “Mati” cocok bila mudah pusing atau perangkat lama.'], ['bg', 'Latar', 'Cahaya & tekstur halus, atau polos.'], ['sfxClick', 'Suara klik', 'Bunyi saat menekan tombol (menggulir layar tidak berbunyi). Pilih untuk mencoba.'], ['sfxCue', 'Suara khusus', 'Nada mewah saat pratinjau mulai & siap, serta saat hasil konversi selesai.']].map(([k, t, d]) => html`
@@ -54,6 +66,10 @@ export function mount(root) {
               ${LOOK[k].map(([v, l, hint]) => html`<label class="look-opt"><input type="radio" name="lk-${k}" data-look="${k}" value="${v}" ${settings[k] === v ? 'checked' : ''}><span>${l}${hint ? html`<small>${hint}</small>` : ''}</span></label>`)}
             </div>
           </div>`)}
+          <div class="look-row">
+            <div><h4 id="lk-vol">Volume suara klik</h4><p>Dari kecil sampai kuat. Geser lalu lepas untuk mencoba.</p></div>
+            <div class="cc-row"><span class="cc-val" aria-hidden="true">Kecil</span><input class="cc-range" id="sfxVol" type="range" min="5" max="100" step="5" value="${settings.sfxVol}" aria-labelledby="lk-vol"><span class="cc-val" aria-hidden="true">Kuat</span><span class="cc-val" id="sfxVolVal">${settings.sfxVol}%</span></div>
+          </div>
         </div>
         <div class="look-preview" aria-label="Pratinjau">
           <div><h5>Pratinjau <em>MyFile</em></h5><p>Begini tampilan judul, tombol, dan lencana Anda.</p></div>
@@ -97,6 +113,11 @@ export function mount(root) {
           </ol>
           <p class="hint">Hanya folder/file yang dibagikan “siapa saja yang memiliki link” yang bisa dibaca dengan API key. Dokumen Google (Docs/Sheets/Slides) diekspor ke PDF (batas ±10 MB).</p>
         </details>
+      <div class="look-row">
+          <div><h4 id="lk-vol">Volume suara klik</h4><p>Dari kecil sampai kuat. Geser lalu lepas untuk mencoba.</p></div>
+          <div class="cc-row"><span class="cc-val" aria-hidden="true">Kecil</span><input class="cc-range" id="sfxVol" type="range" min="5" max="100" step="5" value="${settings.sfxVol}" aria-labelledby="lk-vol"><span class="cc-val" aria-hidden="true">Kuat</span><span class="cc-val" id="sfxVolVal">${settings.sfxVol}%</span></div>
+        </div>
+      </div>
       </section>
 
       <section class="card panel mt" aria-labelledby="data-h">
@@ -111,9 +132,24 @@ export function mount(root) {
   }
 
   root.addEventListener('change', (e) => {
+    if (e.target.dataset?.look === 'accent' && e.target.value === 'custom' && !settings.accentHex) setSetting('accentHex', (root.querySelector('#ccAcc')?.value || '#d1b46a').toLowerCase());
     if (e.target.dataset?.look) { setSetting(e.target.dataset.look, e.target.value); if (e.target.dataset.look.startsWith('sfx')) sfx.preview(e.target.dataset.look, e.target.value); }
     if (e.target.id === 'lvlSel') setSetting('level', e.target.value);
+    if (e.target.id === 'sfxVol') { setSetting('sfxVol', +e.target.value); sfx.preview('sfxVol'); }
   });
+
+  // warna kustom: berlaku langsung saat memilih/menggeser
+  const HEX = /^#[0-9a-fA-F]{6}$/;
+  const setAcc = (hx) => { setSetting('accentHex', hx.toLowerCase()); if (settings.accent !== 'custom') { setSetting('accent', 'custom'); root.querySelectorAll('[data-look="accent"]').forEach((r) => { r.checked = r.value === 'custom'; }); } };
+  root.addEventListener('input', (e) => {
+    const id = e.target.id;
+    if (id === 'ccAcc') { setAcc(e.target.value); const h = root.querySelector('#ccAccHex'); if (h) h.value = e.target.value.toUpperCase(); }
+    else if (id === 'ccAccHex') { let x = e.target.value.trim(); if (x && x[0] !== '#') x = '#' + x; if (HEX.test(x)) { setAcc(x); const p = root.querySelector('#ccAcc'); if (p) p.value = x.toLowerCase(); } }
+    else if (id === 'ccBg') { setSetting('bgHex', e.target.value.toLowerCase()); if (!+settings.bgAmt) { setSetting('bgAmt', 18); root.querySelector('#ccBgAmt').value = 18; root.querySelector('#ccBgVal').textContent = '18%'; } }
+    else if (id === 'ccBgAmt') { setSetting('bgAmt', +e.target.value); root.querySelector('#ccBgVal').textContent = e.target.value + '%'; if (!settings.bgHex) { setSetting('bgHex', root.querySelector('#ccBg').value); } }
+    else if (id === 'sfxVol') { root.querySelector('#sfxVolVal').textContent = e.target.value + '%'; }
+  });
+  root.addEventListener('click', (e) => { if (e.target.closest('#ccBgReset')) { setSetting('bgHex', ''); setSetting('bgAmt', 18); root.querySelector('#ccBgAmt').value = 18; root.querySelector('#ccBgVal').textContent = '18%'; } });
 
   root.addEventListener('click', async (e) => {
     const sw = e.target.closest('[data-sw]');
