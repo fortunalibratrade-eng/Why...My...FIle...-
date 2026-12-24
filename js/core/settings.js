@@ -20,6 +20,7 @@ export const DEFAULTS = {
   style: 'classic',   // classic | glass (Glassmorphism 2.0)
   photoDark: 'random',  // latar foto tema gelap: random | d1..d6 | custom | none
   photoLight: 'random', // latar foto tema terang: random | l1..l6 | custom | none
+  quality: 'auto',    // auto | low | mid | high | ultra (resolusi/efek)
   glassBlur: 24,      // kekuatan blur kaca (px) 4–48
   accentHex: '',      // warna aksen kustom (#rrggbb) bila accent === 'custom'
   bgHex: '',          // nuansa latar kustom (#rrggbb), kosong = bawaan
@@ -61,9 +62,9 @@ export function resolvedTheme() {
 
 export function applyTheme() {
   document.documentElement.setAttribute('data-theme', resolvedTheme());
-  document.documentElement.classList.toggle('lite', !!settings.lite);
+  document.documentElement.classList.toggle('lite', !!settings.lite || document.documentElement.dataset.q === 'low');
   window.__colors?.apply(settings, resolvedTheme());
-  const gb = +settings.glassBlur; if (gb >= 4 && gb <= 48) document.documentElement.style.setProperty('--gl-blur', gb + 'px');
+  globalThis.__q?.apply();
   globalThis.__bgPhoto?.update();
   for (const k of ATTR) {
     const v = LOOK[k].some(([x]) => x === settings[k]) ? settings[k] : DEFAULTS[k];

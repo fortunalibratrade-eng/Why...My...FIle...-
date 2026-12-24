@@ -1,5 +1,6 @@
 /** Latar foto untuk gaya Glass 2.0: foto bawaan (acak / pilihan) atau foto sendiri (disimpan lokal di IndexedDB). */
 import { settings, resolvedTheme } from './settings.js';
+import { photoSuffix } from './quality.js';
 
 export const PHOTOS = {
   dark: [['d1', 'Aurora'], ['d2', 'Nebula'], ['d3', 'Samudra'], ['d4', 'Senja'], ['d5', 'Zamrud'], ['d6', 'Rubi']],
@@ -61,7 +62,7 @@ function rolled(mode) {
 }
 /** Acak ulang foto (pilih yang berbeda dari sebelumnya). */
 export function reroll(mode) {
-  const old = rolled(mode), list = PHOTOS[mode].map((x) => x[0]).filter((x) => x !== old && !cur.endsWith(`/${x}.jpg`));
+  const old = rolled(mode), list = PHOTOS[mode].map((x) => x[0]).filter((x) => x !== old && !new RegExp(`/${x}(-[smx])?\\.jpg$`).test(cur));
   const id = list[Math.floor(Math.random() * list.length)];
   try { sessionStorage.setItem('myfile.rnd.' + mode, id); } catch { /* abaikan */ }
   update();
@@ -85,7 +86,7 @@ export async function update() {
   const mode = resolvedTheme(), id = chosenId(mode);
   let url = '';
   if (id === 'custom') url = await customUrl(mode);
-  else if (id !== 'none') url = `assets/bg/${id}.jpg`;
+  else if (id !== 'none') url = `assets/bg/${id}${photoSuffix()}.jpg`;
   if (my !== seq) return;
   const L = ensureLayer(); L.hidden = false;
   if (!url) { d.removeAttribute('data-photo'); cur = ''; L.querySelectorAll('i').forEach((i) => i.classList.remove('on')); return; }
@@ -104,7 +105,7 @@ globalThis.__bgPhoto = { update };
 let raf = 0, last = null;
 addEventListener('pointermove', (e) => {
   const d = document.documentElement;
-  if (d.dataset.style !== 'glass' || d.dataset.motion === 'off' || d.classList.contains('lite') || e.pointerType === 'touch') return;
+  if (d.dataset.style !== 'glass' || d.dataset.motion === 'off' || d.classList.contains('lite') || d.dataset.q === 'mid' || e.pointerType === 'touch') return;
   last = e; if (raf) return;
   raf = requestAnimationFrame(() => {
     raf = 0; const t = last.target.closest?.('.card, .btn, .seg, .input, .badge, .toggle');

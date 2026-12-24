@@ -11,6 +11,7 @@ import { confirmDialog } from '../components/confirm.js';
 import { toast } from '../components/toast.js';
 import { getUserGoogle, getGoogleConfig, setGoogleConfig, clearGoogleConfig } from '../core/google-config.js';
 import { createDrive } from '../core/drive.js';
+import { QUALITY, NAMES, info as qInfo } from '../core/quality.js';
 import { PHOTOS, saveCustom, clearCustom, clearAllCustom, hasCustom, reroll } from '../core/bgphoto.js';
 
 const SW_COLOR = { gold: '#D1B46A', rose: '#e59cab', emerald: '#72cea0', sky: '#7db8ee', violet: '#b9a0f3', mono: '#F2EFE9' };
@@ -22,7 +23,23 @@ const SW = [
   ['persist', 'Simpan My Files di perangkat', 'File disalin ke penyimpanan browser (IndexedDB) agar tetap ada setelah ditutup. Tetap hanya di perangkat ini. Mati = My Files kosong saat halaman dimuat ulang.'],
 ];
 
+const ROWS = [['density', 'Kepadatan', 'Seberapa lega jarak antar elemen.'], ['fs', 'Ukuran huruf', 'Memperbesar atau memperkecil seluruh teks.'], ['radius', 'Sudut', 'Ketegasan lengkung kartu dan tombol.'], ['heading', 'Huruf judul', 'Gaya tipografi judul halaman.'], ['motion', 'Animasi', 'Besar kecilnya gerak. “Mati” cocok bila mudah pusing atau perangkat lama.'], ['bg', 'Latar', 'Cahaya & tekstur halus, atau polos.'], ['sfxClick', 'Suara klik', 'Bunyi saat menekan tombol (menggulir layar tidak berbunyi). Pilih untuk mencoba.'], ['sfxCue', 'Suara khusus', 'Nada mewah saat pratinjau mulai & siap, serta saat hasil konversi selesai.']];
+const lookRow = ([k, t, d]) => html`
+          <div class="look-row">
+            <div><h4 id="lk-${k}">${t}</h4><p>${d}</p></div>
+            <div class="look-opts" role="radiogroup" aria-labelledby="lk-${k}">
+              ${LOOK[k].map(([v, l, hint]) => html`<label class="look-opt"><input type="radio" name="lk-${k}" data-look="${k}" value="${v}" ${settings[k] === v ? 'checked' : ''}><span>${l}${hint ? html`<small>${hint}</small>` : ''}</span></label>`)}
+            </div>
+          </div>`;
+const lookRows = (keys) => ROWS.filter((r) => keys.includes(r[0])).map(lookRow);
+
 export function mount(root) {
+  function live() {
+    const i = qInfo(), q = root.querySelector('#qLive'), c = root.querySelector('#setChips');
+    if (q) q.innerHTML = `Sekarang dipakai: <b>${NAMES[i.level]}</b>${i.auto ? ' <em>(otomatis)</em>' : ''}${i.why.length ? ` · dasar: ${i.why.join(', ')}` : ''}.`;
+    if (c) c.innerHTML = `<span class="badge">Kualitas · ${NAMES[i.level]}${i.auto ? ' (otomatis)' : ''}</span><span class="badge">Tema · ${{ dark: 'Gelap', light: 'Terang', auto: 'Sistem' }[settings.theme]}</span><span class="badge">Gaya · ${settings.style === 'glass' ? 'Glass 2.0' : 'Klasik'}</span>`;
+    root.querySelectorAll('#glassOpts, #sec-photo .ph-group, #sec-photo .cc-row').forEach((el) => el.classList.toggle('dim', settings.style !== 'glass'));
+  }
   function draw() {
     setHtml(root, html`
       <section class="card hero">
@@ -30,12 +47,15 @@ export function mount(root) {
         <h1><em>Pengaturan</em> MyFile.</h1>
         <div class="rule"></div>
         <p>Pengaturan tersimpan di browser ini dan tidak dikirim ke mana pun.</p>
+        <div class="set-chips" id="setChips"></div>
       </section>
-      <section class="card panel" aria-labelledby="look-h">
-        <div class="overline">Penampilan</div>
-        <h2 id="look-h">Atur tampilan sesuka Anda</h2>
-        <p class="sub">Perubahan langsung terlihat dan tersimpan di browser ini. Menu MyFile muncul saat logo di kiri atas diklik.</p>
-        <div class="look-grid">
+      <nav class="set-nav" aria-label="Bagian pengaturan">
+        ${[['sec-look', 'Tema'], ['sec-perf', 'Kualitas'], ['sec-photo', 'Foto latar'], ['sec-color', 'Warna'], ['sec-shape', 'Bentuk'], ['sec-motion', 'Gerak'], ['sec-sound', 'Suara'], ['sec-gen', 'Umum'], ['g-h', 'Google Drive'], ['data-h', 'Data']].map(([id, l]) => html`<button type="button" class="set-chip" data-goto="${id}">${l}</button>`)}
+      </nav>
+      <div class="set-grid">
+        <section class="card panel set-card span2" id="sec-look" aria-label="Tema dan gaya">
+          <div class="set-h"><span class="set-ico">${ico('moon')}</span><div><div class="overline">Penampilan</div><h2 id="look-h">Tema &amp; gaya</h2></div></div>
+          <div class="set-two">
           <div class="look-row">
             <div><h4 id="lk-theme">Tema</h4><p>Obsidian gelap, alabaster terang, atau ikuti pengaturan perangkat.</p></div>
             <div class="theme-cards" role="radiogroup" aria-labelledby="lk-theme">
@@ -48,6 +68,20 @@ export function mount(root) {
               ${LOOK.style.map(([v, l, h]) => html`<label class="theme-card"><input type="radio" name="lk-style" data-look="style" value="${v}" ${settings.style === v ? 'checked' : ''}><span><span class="sc-prev ${v === 'glass' ? 'sc-glass' : 'sc-classic'}"></span>${l}<small class="faint" style="font-weight:500">${h}</small></span></label>`)}
             </div>
           </div>
+          </div>
+        </section>
+        <section class="card panel set-card span2" id="sec-perf" aria-label="Kualitas">
+          <div class="set-h"><span class="set-ico">${ico('compress')}</span><div><div class="overline">Performa</div><h2>Kualitas &amp; resolusi</h2></div></div>
+          <div class="look-row">
+            <div><h4 id="lk-q">Kualitas tampilan</h4><p>Mengatur resolusi foto latar, kekuatan blur kaca, dan efek gerak. <b>Otomatis</b> memilih sendiri sesuai perangkat Anda dan menurunkan tingkat bila layar terasa berat. Pilih manual kapan saja.</p></div>
+            <div class="q-tiles" role="radiogroup" aria-labelledby="lk-q">
+              ${QUALITY.map(([v, l, h], i) => html`<label class="q-tile"><input type="radio" name="lk-q" data-look="quality" value="${v}" ${settings.quality === v ? 'checked' : ''}><span><i class="q-bars" data-n="${i}" aria-hidden="true"><b></b><b></b><b></b><b></b></i><strong>${l}</strong><small>${h}</small></span></label>`)}
+            </div>
+            <div class="q-live" id="qLive" role="status"></div>
+          </div>
+        </section>
+        <section class="card panel set-card span2" id="sec-photo" aria-label="Foto latar">
+          <div class="set-h"><span class="set-ico">${ico('files')}</span><div><div class="overline">Glass 2.0</div><h2>Foto latar &amp; kaca</h2></div></div>
           <div class="look-row" id="glassOpts">
             <div><h4 id="lk-photo">Foto latar Glass 2.0</h4><p>Pilih foto berbeda untuk tema gelap &amp; terang. “Acak” memilih foto baru tiap sesi. Foto sendiri hanya disimpan di perangkat ini.</p></div>
             <div class="ph-group-wrap" style="display:grid;gap:18px;width:100%">
@@ -60,6 +94,9 @@ export function mount(root) {
               <div class="cc-row"><label class="cc-l" for="glBlur">Kekuatan kaca (blur)</label><input class="cc-range" id="glBlur" type="range" min="4" max="48" step="2" value="${settings.glassBlur}"><span class="cc-val" id="glBlurVal">${settings.glassBlur}px</span></div>
             </div>
           </div>
+        </section>
+        <section class="card panel set-card" id="sec-color" aria-label="Warna">
+          <div class="set-h"><span class="set-ico">${ico('sun')}</span><div><div class="overline">Warna</div><h2>Aksen &amp; nuansa</h2></div></div>
           <div class="look-row">
             <div><h4 id="lk-accent">Warna aksen</h4><p>Dipakai untuk tombol, sorotan, dan logo.</p></div>
             <div class="look-opts swatches" role="radiogroup" aria-labelledby="lk-accent">
@@ -78,18 +115,24 @@ export function mount(root) {
                 <button class="btn btn-ghost btn-sm" type="button" id="ccBgReset">Bawaan</button></div>
             </div>
           </div>
-          ${[['density', 'Kepadatan', 'Seberapa lega jarak antar elemen.'], ['fs', 'Ukuran huruf', 'Memperbesar atau memperkecil seluruh teks.'], ['radius', 'Sudut', 'Ketegasan lengkung kartu dan tombol.'], ['heading', 'Huruf judul', 'Gaya tipografi judul halaman.'], ['motion', 'Animasi', 'Besar kecilnya gerak. “Mati” cocok bila mudah pusing atau perangkat lama.'], ['bg', 'Latar', 'Cahaya & tekstur halus, atau polos.'], ['sfxClick', 'Suara klik', 'Bunyi saat menekan tombol (menggulir layar tidak berbunyi). Pilih untuk mencoba.'], ['sfxCue', 'Suara khusus', 'Nada mewah saat pratinjau mulai & siap, serta saat hasil konversi selesai.']].map(([k, t, d]) => html`
-          <div class="look-row">
-            <div><h4 id="lk-${k}">${t}</h4><p>${d}</p></div>
-            <div class="look-opts" role="radiogroup" aria-labelledby="lk-${k}">
-              ${LOOK[k].map(([v, l, hint]) => html`<label class="look-opt"><input type="radio" name="lk-${k}" data-look="${k}" value="${v}" ${settings[k] === v ? 'checked' : ''}><span>${l}${hint ? html`<small>${hint}</small>` : ''}</span></label>`)}
-            </div>
-          </div>`)}
+        </section>
+        <section class="card panel set-card" id="sec-shape" aria-label="Bentuk dan teks">
+          <div class="set-h"><span class="set-ico">${ico('grid')}</span><div><div class="overline">Tata letak</div><h2>Bentuk &amp; teks</h2></div></div>
+          ${lookRows(['density', 'fs', 'radius', 'heading'])}
+        </section>
+        <section class="card panel set-card" id="sec-motion" aria-label="Gerak dan latar">
+          <div class="set-h"><span class="set-ico">${ico('arrow')}</span><div><div class="overline">Suasana</div><h2>Gerak &amp; latar</h2></div></div>
+          ${lookRows(['motion', 'bg'])}
+        </section>
+        <section class="card panel set-card" id="sec-sound" aria-label="Suara">
+          <div class="set-h"><span class="set-ico">${ico('chat')}</span><div><div class="overline">Audio</div><h2>Suara</h2></div></div>
+          ${lookRows(['sfxClick', 'sfxCue'])}
           <div class="look-row">
             <div><h4 id="lk-vol">Volume suara klik</h4><p>Dari kecil sampai kuat. Geser lalu lepas untuk mencoba.</p></div>
             <div class="cc-row"><span class="cc-val" aria-hidden="true">Kecil</span><input class="cc-range" id="sfxVol" type="range" min="5" max="100" step="5" value="${settings.sfxVol}" aria-labelledby="lk-vol"><span class="cc-val" aria-hidden="true">Kuat</span><span class="cc-val" id="sfxVolVal">${settings.sfxVol}%</span></div>
           </div>
-        </div>
+        </section>
+        <section class="card panel set-card span2" aria-label="Pratinjau">
         <div class="look-preview" aria-label="Pratinjau">
           <div><h5>Pratinjau <em>MyFile</em></h5><p>Begini tampilan judul, tombol, dan lencana Anda.</p></div>
           <span class="badge badge-ok"><span class="dot"></span>Siap</span>
@@ -97,8 +140,9 @@ export function mount(root) {
           <button class="btn btn-ghost btn-sm" type="button" tabindex="-1">Sekunder</button>
         </div>
         <div class="row mt"><button class="btn btn-ghost btn-sm" type="button" id="lookReset">Kembalikan penampilan bawaan</button></div>
-      </section>
-      <section class="card settings-card mt" aria-label="Pengaturan">
+        </section>
+      </div>
+      <section class="card settings-card mt" id="sec-gen" aria-label="Pengaturan umum">
         <div class="setting-row">
           <div class="setting-info"><h4><label for="lvlSel">Tingkat kompresi bawaan</label></h4><p>Dipilih otomatis di fitur Kompres PDF.</p></div>
           <select class="input" id="lvlSel" style="width:auto">
@@ -143,6 +187,7 @@ export function mount(root) {
           <button class="btn btn-danger" type="button" id="wipe">${ico('trash')} Hapus semua data MyFile</button>
         </div>
       </section>`);
+    live();
   }
 
   root.addEventListener('change', async (e) => {
@@ -170,6 +215,8 @@ export function mount(root) {
   root.addEventListener('click', (e) => { if (e.target.closest('#ccBgReset')) { setSetting('bgHex', ''); setSetting('bgAmt', 18); root.querySelector('#ccBgAmt').value = 18; root.querySelector('#ccBgVal').textContent = '18%'; } });
 
   root.addEventListener('click', async (e) => {
+    const go = e.target.closest('[data-goto]');
+    if (go) { const t = root.querySelector('#' + go.dataset.goto); t?.scrollIntoView({ behavior: settings.motion === 'off' ? 'auto' : 'smooth', block: 'start' }); return; }
     const rr = e.target.closest('[data-reroll]');
     if (rr) { const m = rr.dataset.reroll; setSetting(m === 'dark' ? 'photoDark' : 'photoLight', 'random'); root.querySelectorAll(`[data-photo="${m}"]`).forEach((r) => { r.checked = r.value === 'random'; }); reroll(m); return; }
     const dc = e.target.closest('[data-delcustom]');
@@ -214,6 +261,7 @@ export function mount(root) {
   });
 
   const off = on('settings', ({ key } = {}) => {
+    if (['quality', 'theme', 'style', '*'].includes(key)) setTimeout(live, 0);
     if (key !== 'theme') return;
     root.querySelectorAll('[data-look="theme"]').forEach((r) => { r.checked = r.value === settings.theme; });
   });

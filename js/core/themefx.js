@@ -8,7 +8,7 @@ let lastPt = null, busy = false;
 addEventListener('pointerdown', (e) => { lastPt = { x: e.clientX, y: e.clientY }; }, true);
 addEventListener('keydown', () => { lastPt = null; }, true);
 
-const calm = () => settings.motion === 'off' || settings.lite || matchMedia('(prefers-reduced-motion: reduce)').matches;
+const calm = () => settings.motion === 'off' || settings.lite || document.documentElement.dataset.q === 'low' || matchMedia('(prefers-reduced-motion: reduce)').matches;
 
 function origin() {
   if (lastPt) return lastPt;
@@ -31,7 +31,7 @@ function play(toTheme, apply) {
   // warna gelembung mengikuti tema TUJUAN
   const tint = toLight ? { fill: '255,250,238', rim: '205,178,112', glow: '233,214,160', wash: '246,242,234' } : { fill: '30,36,52', rim: '150,175,230', glow: '90,120,200', wash: '13,12,10' };
   const toward = Math.atan2(H * 0.5 - o.y, W * 0.5 - o.x);
-  const N = small ? 26 : 42, T0 = performance.now(), TOTAL = 2300, APPLY_AT = 420;
+  const qk = { mid: 0.6, ultra: 1.35 }[document.documentElement.dataset.q] || 1, N = Math.round((small ? 26 : 42) * qk), T0 = performance.now(), TOTAL = 2300, APPLY_AT = 420;
   const rnd = (a, b) => a + Math.random() * (b - a);
   const bubbles = Array.from({ length: N }, (_, i) => {
     const ang = toward + rnd(-1.15, 1.15); // menyebar ke arah isi layar (bukan keluar layar)

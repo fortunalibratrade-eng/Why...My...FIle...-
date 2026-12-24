@@ -32,7 +32,7 @@ await p.evaluate(()=>{const e=document.querySelector('#ccBg');e.value='#2244aa';
 const bg=await p.evaluate(()=>getComputedStyle(document.documentElement).getPropertyValue('--bg-base').trim());ok(bg&&bg.toLowerCase()!=='#0d0c0a','nuansa latar mengubah warna latar ('+bg+')');
 await p.reload();await p.waitForSelector('#boot',{state:'detached',timeout:30000});ok(await p.evaluate(()=>getComputedStyle(document.documentElement).getPropertyValue('--ac-d').trim().length>0&&document.documentElement.dataset.accent==='custom'),'warna kustom bertahan setelah reload (tanpa kilatan)');
 await p.evaluate(()=>{location.hash='#/settings'});await p.waitForSelector('#ccBgReset',{state:'attached'});await p.click('#ccBgReset');await p.waitForTimeout(200);ok(await p.evaluate(()=>getComputedStyle(document.documentElement).getPropertyValue('--bg-base').trim().toLowerCase()==='#0d0c0a'),'tombol Bawaan mengembalikan latar');
-await p.click('[data-look=accent][value=gold]',{force:true});await p.waitForTimeout(150);ok(await p.evaluate(()=>!document.documentElement.style.getPropertyValue('--ac-d')),'memilih aksen preset menghapus warna kustom');
+await p.evaluate(()=>document.querySelector('[data-look=accent][value=gold]').click());await p.waitForTimeout(600);ok(await p.evaluate(()=>!document.documentElement.style.getPropertyValue('--ac-d')),'memilih aksen preset menghapus warna kustom');
 // volume klik
 await p.waitForSelector('#sfxVol',{state:'attached'});
 await p.evaluate(()=>{window.__osc=0;const e=document.querySelector('#sfxVol');e.value=100;e.dispatchEvent(new Event('change',{bubbles:true}))});await p.waitForTimeout(500);

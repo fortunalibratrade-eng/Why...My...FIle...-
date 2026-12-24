@@ -1,7 +1,10 @@
 /* Boot berurutan dengan progres NYATA: setiap langkah di bawah benar-benar dimuat sebelum bilah maju. */
 import { sfx } from './core/sfx.js';
 import './core/themefx.js';
+import { apply as applyQuality, probe as probeQuality } from './core/quality.js';
 import './core/bgphoto.js';
+applyQuality();
+addEventListener('load', () => setTimeout(probeQuality, 2500));
 sfx.init();
 const $ = (s) => document.querySelector(s);
 const t0 = performance.now();
