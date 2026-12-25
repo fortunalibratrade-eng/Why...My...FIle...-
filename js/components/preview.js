@@ -15,7 +15,7 @@ const sizeOf = (o) => o.bytes.byteLength ?? o.bytes.size ?? 0;
 const mimeOf = (o) => o.mime || o.bytes.type || (/\.pdf$/i.test(o.name) ? 'application/pdf' : /\.(jpe?g)$/i.test(o.name) ? 'image/jpeg' : /\.png$/i.test(o.name) ? 'image/png' : /\.webp$/i.test(o.name) ? 'image/webp' : 'application/octet-stream');
 
 /** Sisi pratinjau: satu dokumen/gambar dengan navigasi halaman. */
-function makeSide() {
+export function makeSide() {
   let session = null, url = '', n = 1, total = 1, seq = 0;
   const free = async () => { if (url) URL.revokeObjectURL(url); url = ''; const s = session; session = null; try { await s?.destroy(); } catch { /* abaikan */ } };
   return {

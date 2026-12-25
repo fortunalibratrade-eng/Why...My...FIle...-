@@ -5,6 +5,7 @@
 import { html, raw, esc, setHtml, formatBytes } from '../core/utils.js';
 import { ico } from '../components/icons.js';
 import { mountTool } from './kit.js';
+import { makeSide } from '../components/preview.js';
 import { SEMUA, keBerkasPdf } from '../core/convert.js';
 import * as O from '../core/office.js';
 import * as P from '../core/pdf-ops.js';
@@ -56,16 +57,16 @@ const gerakMati = () => document.documentElement.dataset.motion === 'off' || mat
 
 export function mountPipeline(root) {
   let steps = [], sel = -1, running = false, menuOpen = false;
-  let st = []; // status per langkah: { s: idle|run|warn|done|err, p: 0..1, cap }
-  let fin = { s: 'idle', cap: '' };
+  let snap = [], liveI = -1, pinI = -1, ranState = false, pvMode = '', pvSeq = 0, pvBusy = false, pvPending = null;
+  const sideIn = makeSide(), sideOut = makeSide();
   const clone = (id) => ({ id, p: { ...STEPS[id].def } });
   const host = () => root.querySelector('#pipe');
-  const resetSt = () => { st = steps.map(() => ({ s: 'idle', p: 0, cap: '' })); fin = { s: 'idle', cap: '' }; };
+  const resetSt = () => { snap = []; liveI = -1; pinI = -1; ranState = false; pvMode = ''; pvSeq++; pvPending = null; };
   const ARROW = '<svg class="fl-arrow-svg" viewBox="0 0 60 20" aria-hidden="true"><path class="fl-line" d="M2 10H52"/><path class="fl-head" d="M44 3l9 7-9 7"/></svg>';
 
   const nodeHtml = (i) => {
     const stp = STEPS[steps[i].id];
-    return html`<div class="fl-cell"><button type="button" class="fl-node ${i === sel ? 'sel' : ''}" data-n="${i}" data-s="idle" style="--p:0" aria-label="Langkah ${i + 1}: ${stp.label}. Klik untuk mengatur."><span class="fl-fill"></span><span class="fl-lab">${stp.short}</span></button><span class="fl-cap" data-c="${i}" aria-hidden="true"></span></div><span class="fl-arrow" data-a="${i}">${raw(ARROW)}</span>`;
+    return html`<div class="fl-cell"><button type="button" class="fl-node ${i === sel ? 'sel' : ''}" data-n="${i}" data-s="idle" style="--p:0" aria-label="Langkah ${i + 1}: ${stp.label}. Klik untuk mengatur."><span class="fl-fill"><svg class="fl-w w2" viewBox="0 0 240 12" preserveAspectRatio="none" aria-hidden="true"><path d="M0 8Q15 2 30 8T60 8T90 8T120 8T150 8T180 8T210 8T240 8V12H0Z"/></svg><svg class="fl-w w3" viewBox="0 0 240 12" preserveAspectRatio="none" aria-hidden="true"><path d="M0 9Q6 6 12 9T24 9T36 9T48 9T60 9T72 9T84 9T96 9T108 9T120 9T132 9T144 9T156 9T168 9T180 9T192 9T204 9T216 9T228 9T240 9V12H0Z"/></svg><svg class="fl-w" viewBox="0 0 240 12" preserveAspectRatio="none" aria-hidden="true"><path d="M0 9Q10 4 20 9T40 9T60 9T80 9T100 9T120 9T140 9T160 9T180 9T200 9T220 9T240 9V12H0Z"/></svg><span class="fl-bubs"><i class="fl-b b1"></i><i class="fl-b b2"></i><i class="fl-b b3"></i><i class="fl-b b4"></i><i class="fl-b b5"></i></span></span><span class="fl-lab">${stp.short}</span></button><span class="fl-cap" data-c="${i}" aria-hidden="true"></span></div><span class="fl-arrow" data-a="${i}">${raw(ARROW)}</span>`;
   };
 
   function draw() {
@@ -76,7 +77,7 @@ export function mountPipeline(root) {
       <div class="row" style="gap:8px;align-items:center;flex-wrap:wrap"><span class="hint">Contoh cepat:</span>${PRESETS.map(([n], i) => html`<button class="btn btn-ghost btn-sm" type="button" data-preset="${i}">${n}</button>`)}${steps.length ? html`<button class="btn btn-ghost btn-sm" type="button" data-clear="1">Kosongkan</button>` : ''}</div>
       <div class="flow mt" id="flow" role="group" aria-label="Alur kerja">
         ${steps.map((_, i) => nodeHtml(i))}
-        ${steps.length ? html`<div class="fl-cell"><span class="fl-node fl-end" data-n="fin" data-s="idle" style="--p:0"><span class="fl-fill"></span><span class="fl-lab">SELESAI</span></span><span class="fl-cap" data-c="fin" aria-hidden="true"></span></div>` : ''}
+        ${steps.length ? html`<div class="fl-cell"><span class="fl-node fl-end" data-n="fin" data-s="idle" style="--p:0"><span class="fl-fill"><svg class="fl-w w2" viewBox="0 0 240 12" preserveAspectRatio="none" aria-hidden="true"><path d="M0 8Q15 2 30 8T60 8T90 8T120 8T150 8T180 8T210 8T240 8V12H0Z"/></svg><svg class="fl-w w3" viewBox="0 0 240 12" preserveAspectRatio="none" aria-hidden="true"><path d="M0 9Q6 6 12 9T24 9T36 9T48 9T60 9T72 9T84 9T96 9T108 9T120 9T132 9T144 9T156 9T168 9T180 9T192 9T204 9T216 9T228 9T240 9V12H0Z"/></svg><svg class="fl-w" viewBox="0 0 240 12" preserveAspectRatio="none" aria-hidden="true"><path d="M0 9Q10 4 20 9T40 9T60 9T80 9T100 9T120 9T140 9T160 9T180 9T200 9T220 9T240 9V12H0Z"/></svg><span class="fl-bubs"><i class="fl-b b1"></i><i class="fl-b b2"></i><i class="fl-b b3"></i><i class="fl-b b4"></i><i class="fl-b b5"></i></span></span><span class="fl-lab">SELESAI</span></span><span class="fl-cap" data-c="fin" aria-hidden="true"></span></div>` : ''}
         <div class="fl-addwrap"><button type="button" class="fl-add" id="flAdd" aria-haspopup="true" aria-expanded="${menuOpen}" aria-label="Tambah langkah">+</button>
           <div class="fl-menu" id="flMenu" role="menu" ${menuOpen ? '' : 'hidden'}>${Object.entries(STEPS).map(([k, v]) => html`<button type="button" role="menuitem" data-add="${k}"><b>${v.label}</b><span class="hint">${v.info}</span></button>`)}</div></div>
       </div>
@@ -84,8 +85,58 @@ export function mountPipeline(root) {
       ${cur ? html`<div class="fl-detail" id="flDetail"><div class="fl-dhead"><b>${sel + 1}. ${STEPS[cur.id].label}</b>
           <span class="mini-btns"><button type="button" data-mv="${sel}" data-d="-1" aria-label="Geser ke kiri" ${sel === 0 ? 'disabled' : ''}>${ico('up', { size: 14 })}</button><button type="button" data-mv="${sel}" data-d="1" aria-label="Geser ke kanan" ${sel === steps.length - 1 ? 'disabled' : ''}>${ico('down', { size: 14 })}</button><button type="button" data-rm="${sel}" aria-label="Hapus langkah">${ico('trash', { size: 14 })}</button></span></div>
           <span class="hint">${STEPS[cur.id].info}</span>${STEPS[cur.id].field ? html`<div class="pipe-field" data-i="${sel}">${raw(STEPS[cur.id].field(cur.p))}</div>` : ''}</div>` : (steps.length ? html`<p class="hint fl-empty">Klik sebuah kotak untuk mengatur, menggeser, atau menghapusnya.</p>` : '')}
-      <div class="fl-status" id="flStatus" role="status" aria-live="polite"></div>`);
+      <div class="fl-status" id="flStatus" role="status" aria-live="polite"></div>
+      <div class="fl-pv" id="flPv"><div class="fl-pv-head"><h3>Pratinjau langkah</h3><span class="hint" id="flPvSub"></span><button class="btn btn-ghost btn-sm" type="button" data-edit hidden>Edit alur</button></div><div class="fl-pv-body" id="flPvBody"></div></div>`);
+    pvIdle();
   }
+
+  // ---- pratinjau yang selaras dengan proses
+  const pvBody = () => host()?.querySelector('#flPvBody');
+  const pvSub = (t) => { const e = host()?.querySelector('#flPvSub'); if (e) e.textContent = t || ''; };
+  function pvIdle() {
+    const b = pvBody(); if (!b) return; pvMode = 'idle';
+    pvSub('');
+    setHtml(b, steps.length ? html`<p class="hint">Tekan <b>Jalankan semua langkah</b>. Di sini tampil apa yang sedang dikerjakan: laporan untuk Cek file &amp; Rapikan nama, atau pratinjau Sebelum/Sesudah untuk langkah lain. Setelah selesai, klik kotak mana pun untuk melihat hasil langkahnya.</p>` : html`<p class="hint">Pratinjau akan muncul di sini saat alur dijalankan.</p>`);
+  }
+  const ikon = { ok: '✓', warn: '⚠', bad: '✕' };
+  function pvWork(i, msg) {
+    const b = pvBody(); if (!b) return; pvMode = 'work';
+    pvSub(`Langkah ${i + 1} · ${STEPS[opsRun?.[i]?.id || steps[i]?.id]?.label || ''}`);
+    setHtml(b, html`<div class="fl-work"><span class="fl-drop" aria-hidden="true"></span><div><b>Sedang dikerjakan…</b><p class="hint">${msg || ''}</p></div></div>`);
+  }
+  function pvReport(i, rows, chips) {
+    const b = pvBody(); if (!b) return; pvMode = 'rep';
+    pvSub(`Langkah ${i + 1} · ${STEPS[opsRun?.[i]?.id || steps[i]?.id]?.label || ''} — laporan pemeriksaan`);
+    setHtml(b, html`${chips?.length ? html`<div class="fl-chips">${chips.map((c) => html`<span class="chip ${c.k || ''}">${c.t}</span>`)}</div>` : ''}<div class="fl-rep">${rows.map((r) => html`<div class="fl-row ${r.k}"><span class="ic" aria-hidden="true">${ikon[r.k]}</span><span class="nm">${r.baru ? html`<s>${r.nama}</s><i>${r.baru}</i>` : r.nama}</span><span class="st">${r.st || ''}</span></div>`)}</div>`);
+    const rep = b.querySelector('.fl-rep'); if (rep) rep.scrollTop = rep.scrollHeight;
+  }
+  async function pvCompare(i, s) {
+    const b = pvBody(); if (!b) return;
+    if (pvBusy) { pvPending = [i, s]; return; }
+    pvBusy = true; const my = ++pvSeq;
+    try {
+      if (pvMode !== 'cmp') {
+        pvMode = 'cmp';
+        setHtml(b, html`<div class="pv"><div class="pv-grid"><figure class="pv-side"><figcaption>Sebelum</figcaption><div data-i></div></figure><figure class="pv-side pv-after"><figcaption>Sesudah</figcaption><div data-o></div></figure></div><p class="hint" data-n></p></div>`);
+      }
+      pvSub(`Langkah ${i + 1} · ${STEPS[opsRun?.[i]?.id || steps[i]?.id]?.label || ''}`);
+      const ld = (x) => ({ name: x.name, size: x.data.byteLength, data: x.data.slice(), mime: x.mime || '', meta: x.meta });
+      await Promise.all([sideIn.load(b.querySelector('[data-i]'), ld(s.before)), sideOut.load(b.querySelector('[data-o]'), ld(s.after))]);
+      if (my === pvSeq) { const n = b.querySelector('[data-n]'); if (n) n.textContent = s.note || ''; }
+    } catch { if (pvMode === 'cmp') { const n = b.querySelector('[data-n]'); if (n) n.textContent = 'Pratinjau halaman tidak bisa ditampilkan untuk berkas ini.'; } }
+    pvBusy = false;
+    if (pvPending) { const [pi, ps] = pvPending; pvPending = null; if (pi === liveI || pi === pinI) pvCompare(pi, ps); }
+  }
+  /** Simpan hasil langkah; tampilkan bila langkah itu yang sedang diikuti. */
+  function pvPut(i, snapItem) {
+    snap[i] = snapItem;
+    if (pinI >= 0 ? pinI === i : liveI === i) pvShow(i);
+  }
+  function pvShow(i) {
+    const s = snap[i]; if (!s) { pvWork(i, 'menunggu giliran…'); return; }
+    if (s.t === 'rep') pvReport(i, s.rows, s.chips); else if (s.t === 'cmp') pvCompare(i, s); else pvWork(i, s.msg);
+  }
+  let opsRun = null;
 
   // ---- pembaruan visual saat berjalan (tanpa menggambar ulang agar transisi air tetap halus)
   const $n = (k) => host()?.querySelector(`.fl-node[data-n="${k}"]`);
@@ -115,12 +166,21 @@ export function mountPipeline(root) {
     overline: 'Fitur Spesial', title: ['', 'Alur kerja', ' berantai'], icon: 'merge', runLabel: 'Jalankan semua langkah', history: 'Alur kerja berantai', zipName: 'alur_kerja.zip',
     intro: 'Susun alur sendiri: mulai dari kosong, tekan ＋ untuk menambah langkah apa saja dalam urutan bebas (mis. Cek file → Ubah ke PDF → Gabung → Kompres), lalu jalankan. Tiap langkah terisi seperti air sampai 100% dan menampilkan infonya. File asli tidak diubah.',
     pickTitle: 'Pilih file yang akan diproses', optTitle: 'Susun alur & jalankan',
-    exts: SEMUA, multi: true, previewManual: true,
+    exts: SEMUA, multi: true, preview: false,
+    cleanup: () => { sideIn.free(); sideOut.free(); },
     options: () => html`<div id="pipe"></div>`,
     afterOptions: (r) => {
       draw();
       r.addEventListener('click', (e) => {
         const t = e.target;
+        if (t.closest('[data-edit]')) { draw(); return; }
+        const pn = t.closest('.fl-node[data-n]');
+        if (pn && (running || ranState) && pn.dataset.n !== 'fin') {
+          const i = +pn.dataset.n; if (!snap[i]) return;
+          pinI = pinI === i ? -1 : i;
+          r.querySelectorAll('.fl-node.pin').forEach((x) => x.classList.remove('pin')); if (pinI >= 0) pn.classList.add('pin');
+          pvShow(pinI >= 0 ? pinI : (liveI >= 0 ? liveI : i)); return;
+        }
         if (running) return;
         const addb = t.closest('#flAdd');
         if (addb) { menuOpen = !menuOpen; const m = r.querySelector('#flMenu'); m.hidden = !menuOpen; addb.setAttribute('aria-expanded', menuOpen); if (menuOpen) m.querySelector('button')?.focus(); return; }
@@ -155,6 +215,7 @@ export function mountPipeline(root) {
     confirmTitle: (sel2, o) => `Jalankan ${o.steps.length} langkah pada ${sel2.length} file?`,
     run: async ({ items, opts, buf, signal, onProgress }) => {
       running = true; sel = -1; draw(); // tampilan bersih: semua kotak kosong
+      opsRun = opts.steps;
       host()?.classList.add('running'); root.querySelector('#flow')?.classList.add('running');
       let si = 0;
       try {
@@ -166,14 +227,17 @@ export function mountPipeline(root) {
           const s = opts.steps[si], lab = STEPS[s.id].label;
           const cek = () => { if (signal.aborted) throw new P.PdfError('Dibatalkan.'); };
           const prog = (k, n, msg) => { const f = n ? k / n : 0; onProgress((si + f) / total, `Langkah ${si + 1}/${total} · ${lab}`); ui.prog(si, f, msg || `${Math.round(f * 100)}%`); if (msg) status(`Langkah ${si + 1}/${total} · ${lab} — ${msg}`); };
+          liveI = si; pinI = -1; host()?.querySelectorAll('.fl-node.pin').forEach((x) => x.classList.remove('pin')); snap[si] = { t: 'work', msg: 'memulai…' }; pvWork(si, 'memulai…');
           ui.start(si); status(`Langkah ${si + 1}/${total} · ${lab} — memulai…`);
           let cap = ''; const warns = [];
           if (gerak()) await tidur(220);
           if (s.id === 'cek') {
-            const ok = [], bad = [];
+            const ok = [], bad = [], rows = [];
             for (let i = 0; i < docs.length; i++) {
               cek(); prog(i, docs.length, `memeriksa ${docs[i].name} (${i + 1}/${docs.length})`);
               const m = await cekBerkas(docs[i]); if (m) bad.push(`${docs[i].name}: ${m}`); else ok.push(docs[i]);
+              rows.push({ k: m ? 'bad' : 'ok', nama: docs[i].name, st: m || formatBytes(docs[i].data.byteLength) });
+              pvPut(si, { t: 'rep', rows: [...rows], chips: [{ t: `${i + 1}/${docs.length} diperiksa` }, { t: `${ok.length} baik` }, ...(bad.length ? [{ t: `${bad.length} bermasalah`, k: 'miss' }] : [])] });
               if (docs.length < 40 && gerak()) await tidur(120);
             }
             if (!ok.length) throw new P.PdfError(`Semua file bermasalah — ${bad.slice(0, 3).join('; ')}.`);
@@ -190,6 +254,7 @@ export function mountPipeline(root) {
             const mk = `${a.hilang.length ? `nomor hilang: ${daftar3(a.hilang)}` : ''}${a.duplikat.length ? `${a.hilang.length ? '; ' : ''}nomor ganda: ${daftar3(a.duplikat)}` : ''}`;
             notes.push(`Rapikan: ${ch} nama diubah${mk ? `; ${mk}` : ''}${a.tanpaNomor ? `; ${a.tanpaNomor} tanpa nomor` : ''}.`);
             cap = `${ch} nama diubah`; if (mk) warns.push(mk);
+            pvPut(si, { t: 'rep', rows: plan.map((q) => ({ k: 'ok', nama: q.lama, baru: q.berubah ? q.baru : '', st: q.berubah ? 'diubah' : 'sudah rapi' })), chips: [{ t: `${ch} nama diubah` }, ...(a.hilang.length ? [{ t: `nomor hilang: ${daftar3(a.hilang)}`, k: 'miss' }] : []), ...(a.duplikat.length ? [{ t: `nomor ganda: ${daftar3(a.duplikat)}`, k: 'dup' }] : []), ...(a.tanpaNomor ? [{ t: `${a.tanpaNomor} tanpa nomor`, k: 'dup' }] : []), ...(!mk && !a.tanpaNomor ? [{ t: 'nomor lengkap, tidak ada yang hilang/ganda' }] : [])] });
           } else if (s.id === 'topdf') {
             const out = []; const used = new Set(docs.filter((d) => isPdf(d.name)).map((d) => d.name.toLowerCase())); let n = 0;
             for (let i = 0; i < docs.length; i++) {
@@ -199,14 +264,16 @@ export function mountPipeline(root) {
               if (r.diganti) warns.push(`${r.diganti} karakter di ${d.name} diganti “?”`);
               const nama = namaUnik(`${splitExt(d.name).stem}.pdf`, used); used.add(nama.toLowerCase());
               out.push({ name: nama, data: r.bytes, mime: 'application/pdf' }); n++;
+              pvPut(si, { t: 'cmp', before: d, after: out[out.length - 1], note: `${i + 1}/${docs.length} · ${d.name} → ${nama}${r.setia === false ? ' (tampilan isi, bukan tata letak asli)' : ''}` });
             }
             docs = out; cap = `${n} diubah ke PDF`;
           } else if (s.id === 'merge') {
             const urut = s.p.urut === 'nomor' ? urutkanByNomor(docs, (d) => d.name) : docs;
-            prog(0, 1, `menggabungkan ${urut.length} file…`);
+            prog(0, 1, `menggabungkan ${urut.length} file…`); pvPut(si, { t: 'work', msg: `menggabungkan ${urut.length} file: ${urut.slice(0, 4).map((d) => d.name).join(', ')}${urut.length > 4 ? ', …' : ''}` });
             const r = await P.gabungPdf(urut.map((d) => ({ name: d.name, buffer: d.data })), { signal, onProgress: (p) => prog(p, 1, `menggabungkan ${urut.length} file… ${Math.round(p * 100)}%`) });
             docs = [{ name: 'gabungan.pdf', data: r.bytes, mime: 'application/pdf' }];
             notes.push(`Gabung: ${urut.length} file → ${r.pages} halaman.`); cap = `${r.pages} halaman`;
+            pvPut(si, { t: 'cmp', before: urut[0], after: docs[0], note: `${urut.length} file digabung menjadi ${r.pages} halaman (kiri: file pertama, kanan: hasil gabungan).` });
           } else {
             const out = []; let hemat = 0, tdk = 0;
             for (let i = 0; i < docs.length; i++) {
@@ -220,6 +287,7 @@ export function mountPipeline(root) {
               else if (s.id === 'rotate') data = await P.putarHalaman(d.data, d.name, { derajat: +s.p.derajat });
               else if (s.id === 'cleanmeta') data = await P.setMetadata(d.data, d.name, { bersihkan: true });
               out.push({ ...d, data });
+              pvPut(si, { t: 'cmp', before: d, after: { ...d, data }, note: `${i + 1}/${docs.length} · ${d.name}${s.id === 'compress' ? `: ${formatBytes(d.data.byteLength)} → ${formatBytes(data.byteLength)}` : ''}` });
             }
             docs = out; cap = s.id === 'compress' ? (hemat ? `hemat ${formatBytes(hemat)}` : 'sudah optimal') : `${docs.length} file`;
           }
@@ -227,13 +295,13 @@ export function mountPipeline(root) {
           await ui.done(si, cap, false);
           status(`Langkah ${si + 1}/${total} · ${lab} selesai — ${cap}`);
         }
-        setNode('fin', 'done', 1, `${docs.length} file hasil`);
+        setNode('fin', 'done', 1, `${docs.length} file hasil`); ranState = true; host()?.querySelector('[data-edit]')?.removeAttribute('hidden');
         status(`Semua ${total} langkah selesai — ${docs.length} file hasil.`, 'ok');
         return docs.map((d, i) => ({ name: d.name, bytes: d.data, mime: isPdf(d.name) ? 'application/pdf' : d.mime || undefined, meta: i === 0 ? notes.join(' ').slice(0, 600) : undefined }));
       } catch (e) {
         if (signal.aborted) { ui.err(si, 'Dibatalkan'); } else ui.err(si, e.message || 'Gagal');
         throw e;
-      } finally { running = false; root.querySelector('#flow')?.classList.remove('running'); }
+      } finally { running = false; ranState = true; host()?.querySelector('[data-edit]')?.removeAttribute('hidden'); root.querySelector('#flow')?.classList.remove('running'); }
     },
   });
 }
