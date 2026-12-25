@@ -1,0 +1,41 @@
+const {chromium}=require('/opt/npm-tools/node_modules/playwright');
+const U='http://localhost:8765/';const fs=require('fs');let pass=0,fail=0;const ok=(c,m)=>{c?pass++:fail++;console.log(c?'ok  ':'FAIL',m)};
+(async()=>{const b=await chromium.launch();const errs=[];
+const ctx=await b.newContext({viewport:{width:1280,height:900},acceptDownloads:true});await ctx.route('**/assets/video/**',r=>r.fulfill({status:404,body:''}));
+await ctx.addInitScript(()=>{try{localStorage.setItem('myfile.settings',JSON.stringify({intro:'off'}));sessionStorage.setItem('myfile.unlock','ca0d17e169d8065950db7e9b106f60ae53ef5844450e2f35d6f2b333568edda5')}catch{}});
+const p=await ctx.newPage();p.on('console',m=>m.type()==='error'&&!/status of 404/.test(m.text())&&errs.push(m.text()));p.on('pageerror',e=>errs.push('PE '+e.message));
+await p.goto(U+'#/import');await p.waitForSelector('#boot',{state:'detached'});
+const [fc]=await Promise.all([p.waitForEvent('filechooser'),p.click('.dropzone')]);await fc.setFiles([__dirname+'/samples/a.pdf',__dirname+'/samples/b.pdf',__dirname+'/samples/proposal.docx','/tmp/rusak.pdf']);await p.waitForTimeout(1000);
+await p.goto(U+'#/tools/pipeline');await p.waitForSelector('#pipe');await p.waitForTimeout(500);
+ok(await p.locator('.fl-node').count()===0,'alur awal kosong (tanpa langkah)');
+ok(await p.locator('#flAdd').count()===1,'tombol ＋ ada');
+await p.click('#flAdd');ok(await p.locator('#flMenu').isVisible(),'menu langkah terbuka');
+ok(await p.locator('#flMenu [data-add]').count()>=8,'menu memuat semua langkah');
+await p.click('[data-add="cek"]');await p.click('#flAdd');await p.click('[data-add="topdf"]');await p.click('#flAdd');await p.click('[data-add="merge"]');await p.click('#flAdd');await p.click('[data-add="compress"]');
+ok(await p.locator('.fl-node:not(.fl-end)').count()===4,'4 langkah ditambah bebas satu per satu');
+ok(await p.locator('.fl-end').count()===1,'kotak SELESAI otomatis di ujung');
+// geser: pindahkan "Kompres" ke kiri lalu kembalikan
+ok(await p.locator('#flDetail').isVisible(),'langkah yang baru ditambah langsung terbuka pengaturannya');await p.click('.fl-node[data-n="3"]');ok(!(await p.locator('#flDetail').count()),'klik kotak lagi menutupnya');await p.click('.fl-node[data-n="3"]');
+await p.click('[data-mv="3"][data-d="-1"]');let labs=await p.locator('.fl-node:not(.fl-end) .fl-lab').allInnerTexts();ok(labs[2]==='KOMPRES','geser kiri bekerja: '+labs.join(','));
+await p.click('[data-mv="2"][data-d="1"]');labs=await p.locator('.fl-node:not(.fl-end) .fl-lab').allInnerTexts();ok(labs.join()==='CEK FILE,CONVERT ALL TO PDF,GABUNG PDF,KOMPRES','urutan kembali: '+labs.join(','));
+await p.screenshot({path:'/tmp/flow_idle.png'});
+// rekam perubahan status
+await p.evaluate(()=>{window.__log=[];const mo=new MutationObserver(ms=>{for(const m of ms){const t=m.target;if(m.attributeName==='data-s')window.__log.push(`${t.dataset.n}:${t.dataset.s}`);if(m.attributeName==='class'&&t.classList.contains('fl-arrow')&&t.classList.contains('on'))window.__log.push(`arrow${t.dataset.a}`)}});mo.observe(document.querySelector('#pipe'),{attributes:true,subtree:true,attributeFilter:['data-s','class'],childList:false})});
+await p.locator('input[type=checkbox][data-pick], .kfile input[type=checkbox]').first().waitFor({timeout:3000}).catch(()=>{});
+const sel=p.locator('[data-all="1"]');if(await sel.count())await sel.first().click().catch(()=>{});
+await p.click('#kRun');await p.click('[data-r="1"]');
+await p.waitForTimeout(2500);await p.screenshot({path:'/tmp/flow_mid.png'});
+await p.waitForSelector('[data-dl="0"]',{timeout:20000}).catch(async()=>{await p.screenshot({path:'/tmp/flow_fail.png'});console.log('ERR:',await p.locator('#kErr').innerText(),'|',await p.locator('#flStatus').innerText(),'|',await p.locator('#kSum').innerText())});
+const log=await p.evaluate(()=>window.__log);console.log(log.join(' '));
+ok(log.includes('0:run')&&log.includes('0:warn')&&log.indexOf('0:warn')<log.indexOf('0:done'),'Cek file: berjalan → kuning (file rusak) → hijau');
+ok(log.indexOf('0:done')<log.indexOf('arrow0')&&log.indexOf('arrow0')<log.indexOf('1:run'),'panah muncul setelah langkah 1 selesai, sebelum langkah 2');
+ok(['0','1','2','3','fin'].every(k=>log.includes(k+':done')),'semua kotak + SELESAI berakhir hijau');
+ok((await p.locator('.fl-node[data-s="done"]').count())===5,'5 kotak berstatus selesai');
+const st=await p.locator('#flStatus').innerText();ok(/selesai/i.test(st),'status akhir: '+st);
+const caps=await p.locator('.fl-cap').allInnerTexts();ok(caps[0].includes('dilewati'),'info proses di bawah kotak: '+caps.join(' | '));
+await p.screenshot({path:'/tmp/flow_done.png'});
+// gagal: langkah butuh PDF tanpa topdf
+await p.click('.fl-node[data-n="1"]');await p.click('[data-rm="1"]');await p.click('#kRun');await p.waitForTimeout(300);
+ok(/butuh PDF/.test(await p.locator('#kErr').innerText()),'validasi: langkah butuh PDF memberi pesan jelas');
+ok(!errs.length,'tanpa error konsol '+errs.join('|').slice(0,200));
+console.log(pass+' lulus, '+fail+' gagal');await b.close();process.exit(fail?1:0)})();

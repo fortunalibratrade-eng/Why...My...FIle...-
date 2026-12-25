@@ -16,57 +16,124 @@ const opt = (list, def) => list.map(([v, l]) => `<option value="${v}" ${v === de
 
 /** Definisi langkah. `perlu`: butuh semua file sudah PDF. `jadi`: setelahnya semua file pasti PDF. */
 const STEPS = {
-  rapikan: { label: 'Rapikan nama + cek nomor', info: 'Nomor 3 digit, spasi → “_”; melaporkan nomor hilang/ganda.', def: {} },
-  topdf: { label: 'Ubah semua ke PDF', info: 'Gambar, teks, CSV, HTML, Word, Excel, PowerPoint → PDF.', def: {}, jadi: true },
-  merge: { label: 'Gabungkan jadi satu PDF', info: 'Satu file hasil: gabungan.pdf.', def: { urut: 'nomor' }, perlu: true, jadi: true, field: (p) => `<label>Urutan <select class="input" data-k="urut">${opt([['nomor', 'Menurut nomor di nama'], ['tetap', 'Urutan daftar']], p.urut)}</select></label>` },
-  compress: { label: 'Kompres PDF', info: 'Hasil yang tidak lebih kecil tidak dipakai.', def: { level: 'ebook' }, perlu: true, field: (p) => `<label>Tingkat <select class="input" data-k="level">${opt([['screen', 'Tinggi (≈72 dpi, gambar)'], ['ebook', 'Sedang (≈150 dpi, gambar)'], ['printer', 'Rendah (≈216 dpi, gambar)'], ['struktur', 'Pertahankan teks (aman)']], p.level)}</select></label>` },
-  pagenum: { label: 'Nomor halaman', info: 'Cetak nomor di setiap halaman.', def: { posisi: 'bawah-tengah' }, perlu: true, field: (p) => `<label>Posisi <select class="input" data-k="posisi">${opt([['bawah-tengah', 'Bawah tengah'], ['bawah-kanan', 'Bawah kanan'], ['atas-kanan', 'Atas kanan']], p.posisi)}</select></label>` },
-  watermark: { label: 'Watermark', info: 'Teks diagonal tipis (huruf Latin).', def: { teks: 'DRAFT' }, perlu: true, field: (p) => `<label>Teks <input class="input" data-k="teks" maxlength="40" value="${esc(p.teks)}"></label>` },
-  rotate: { label: 'Putar semua halaman', info: 'Putar seluruh halaman.', def: { derajat: '90' }, perlu: true, field: (p) => `<label>Arah <select class="input" data-k="derajat">${opt([['90', '90° kanan'], ['180', '180°'], ['-90', '90° kiri']], p.derajat)}</select></label>` },
-  cleanmeta: { label: 'Bersihkan metadata', info: 'Hapus judul, penulis, dan info pembuat.', def: {}, perlu: true },
+  cek: { short: 'CEK FILE', label: 'Cek file', info: 'Memeriksa tiap file: kosong, rusak, terkunci, atau jenis tidak didukung. File bermasalah dilewati dan dilaporkan.', def: {} },
+  rapikan: { short: 'RAPIKAN NAMA', label: 'Rapikan nama + cek nomor', info: 'Nomor 3 digit, spasi → “_”; melaporkan nomor hilang/ganda.', def: {} },
+  topdf: { short: 'CONVERT ALL TO PDF', label: 'Ubah semua ke PDF', info: 'Gambar, teks, CSV, HTML, Word, Excel, PowerPoint → PDF.', def: {}, jadi: true },
+  merge: { short: 'GABUNG PDF', label: 'Gabungkan jadi satu PDF', info: 'Satu file hasil: gabungan.pdf.', def: { urut: 'nomor' }, perlu: true, jadi: true, field: (p) => `<label>Urutan <select class="input" data-k="urut">${opt([['nomor', 'Menurut nomor di nama'], ['tetap', 'Urutan daftar']], p.urut)}</select></label>` },
+  compress: { short: 'KOMPRES', label: 'Kompres PDF', info: 'Hasil yang tidak lebih kecil tidak dipakai.', def: { level: 'ebook' }, perlu: true, field: (p) => `<label>Tingkat <select class="input" data-k="level">${opt([['screen', 'Tinggi (≈72 dpi, gambar)'], ['ebook', 'Sedang (≈150 dpi, gambar)'], ['printer', 'Rendah (≈216 dpi, gambar)'], ['struktur', 'Pertahankan teks (aman)']], p.level)}</select></label>` },
+  pagenum: { short: 'NOMOR HALAMAN', label: 'Nomor halaman', info: 'Cetak nomor di setiap halaman.', def: { posisi: 'bawah-tengah' }, perlu: true, field: (p) => `<label>Posisi <select class="input" data-k="posisi">${opt([['bawah-tengah', 'Bawah tengah'], ['bawah-kanan', 'Bawah kanan'], ['atas-kanan', 'Atas kanan']], p.posisi)}</select></label>` },
+  watermark: { short: 'WATERMARK', label: 'Watermark', info: 'Teks diagonal tipis (huruf Latin).', def: { teks: 'DRAFT' }, perlu: true, field: (p) => `<label>Teks <input class="input" data-k="teks" maxlength="40" value="${esc(p.teks)}"></label>` },
+  rotate: { short: 'PUTAR HALAMAN', label: 'Putar semua halaman', info: 'Putar seluruh halaman.', def: { derajat: '90' }, perlu: true, field: (p) => `<label>Arah <select class="input" data-k="derajat">${opt([['90', '90° kanan'], ['180', '180°'], ['-90', '90° kiri']], p.derajat)}</select></label>` },
+  cleanmeta: { short: 'BERSIHKAN METADATA', label: 'Bersihkan metadata', info: 'Hapus judul, penulis, dan info pembuat.', def: {}, perlu: true },
 };
 const PRESETS = [
-  ['Arsip rapi', [['rapikan'], ['topdf'], ['merge'], ['compress']]],
-  ['Gabung + kompres', [['merge'], ['compress']]],
-  ['Siap kirim', [['rapikan'], ['merge'], ['pagenum'], ['cleanmeta'], ['compress']]],
+  ['Arsip rapi', [['cek'], ['rapikan'], ['topdf'], ['merge'], ['compress']]],
+  ['Gabung + kompres', [['cek'], ['merge'], ['compress']]],
+  ['Siap kirim', [['cek'], ['rapikan'], ['merge'], ['pagenum'], ['cleanmeta'], ['compress']]],
 ];
 
+/** Periksa satu file; mengembalikan alasan bila bermasalah, atau '' bila baik. */
+async function cekBerkas(d) {
+  if (!d.data?.byteLength) return 'file kosong';
+  const e = (/\.([a-z0-9]+)$/i.exec(d.name)?.[1] || '').toLowerCase();
+  if (!SEMUA.includes(e)) return `jenis .${e || '?'} tidak didukung`;
+  const b = d.data;
+  try {
+    if (e === 'pdf') {
+      if (String.fromCharCode(...b.subarray(0, 5)) !== '%PDF-') return 'bukan PDF yang valid';
+      try { const pd = await globalThis.PDFLib.PDFDocument.load(b, { updateMetadata: false }); if (!pd.getPageCount()) return 'PDF tanpa halaman'; } catch (x) { return /encrypt/i.test(x.message) ? 'PDF terkunci (password)' : 'PDF rusak'; }
+    } else if (['docx', 'xlsx', 'pptx', 'odt', 'ods', 'odp'].includes(e)) {
+      if (!(b[0] === 0x50 && b[1] === 0x4b)) return 'bukan berkas Office yang valid (atau format lama)';
+    } else if (['png', 'jpg', 'jpeg', 'webp', 'gif', 'bmp'].includes(e)) {
+      try { (await createImageBitmap(new Blob([b]))).close?.(); } catch { return 'gambar rusak'; }
+    }
+  } catch { return 'tidak bisa dibaca'; }
+  return '';
+}
+const tidur = (ms) => new Promise((r) => setTimeout(r, ms));
+const gerakMati = () => document.documentElement.dataset.motion === 'off' || matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+
 export function mountPipeline(root) {
-  let steps = [];
+  let steps = [], sel = -1, running = false, menuOpen = false;
+  let st = []; // status per langkah: { s: idle|run|warn|done|err, p: 0..1, cap }
+  let fin = { s: 'idle', cap: '' };
   const clone = (id) => ({ id, p: { ...STEPS[id].def } });
   const host = () => root.querySelector('#pipe');
+  const resetSt = () => { st = steps.map(() => ({ s: 'idle', p: 0, cap: '' })); fin = { s: 'idle', cap: '' }; };
+  const ARROW = '<svg class="fl-arrow-svg" viewBox="0 0 60 20" aria-hidden="true"><path class="fl-line" d="M2 10H52"/><path class="fl-head" d="M44 3l9 7-9 7"/></svg>';
+
+  const nodeHtml = (i) => {
+    const stp = STEPS[steps[i].id];
+    return html`<div class="fl-cell"><button type="button" class="fl-node ${i === sel ? 'sel' : ''}" data-n="${i}" data-s="idle" style="--p:0" aria-label="Langkah ${i + 1}: ${stp.label}. Klik untuk mengatur."><span class="fl-fill"></span><span class="fl-lab">${stp.short}</span></button><span class="fl-cap" data-c="${i}" aria-hidden="true"></span></div><span class="fl-arrow" data-a="${i}">${raw(ARROW)}</span>`;
+  };
 
   function draw() {
     const h = host(); if (!h) return;
+    resetSt();
+    const cur = steps[sel];
     setHtml(h, html`
-      <div class="row" style="gap:8px;align-items:center"><span class="hint">Contoh cepat:</span>${PRESETS.map(([n], i) => html`<button class="btn btn-ghost btn-sm" type="button" data-preset="${i}">${n}</button>`)}</div>
-      <ol class="pipe-list mt" aria-label="Langkah alur kerja">${steps.length ? steps.map((s, i) => html`
-        <li class="pipe-step"><span class="pipe-n">${i + 1}</span>
-          <div class="pipe-body"><b>${STEPS[s.id].label}</b><span class="hint">${STEPS[s.id].info}</span>${STEPS[s.id].field ? html`<div class="pipe-field" data-i="${i}">${raw(STEPS[s.id].field(s.p))}</div>` : ''}</div>
-          <span class="mini-btns">
-            <button type="button" data-mv="${i}" data-d="-1" aria-label="Naikkan langkah ${i + 1}" ${i === 0 ? 'disabled' : ''}>${ico('up', { size: 14 })}</button>
-            <button type="button" data-mv="${i}" data-d="1" aria-label="Turunkan langkah ${i + 1}" ${i === steps.length - 1 ? 'disabled' : ''}>${ico('down', { size: 14 })}</button>
-            <button type="button" data-rm="${i}" aria-label="Hapus langkah ${i + 1}">${ico('trash', { size: 14 })}</button></span>
-        </li>`) : html`<li class="hint">Belum ada langkah. Tambahkan di bawah atau pilih contoh cepat.</li>`}</ol>
-      <div class="row mt"><select class="input" id="pAdd" aria-label="Pilih langkah">${Object.entries(STEPS).map(([k, v]) => html`<option value="${k}">${v.label}</option>`)}</select><button class="btn btn-ghost" type="button" id="pAddBtn">${ico('check')} Tambah langkah</button></div>`);
+      <div class="row" style="gap:8px;align-items:center;flex-wrap:wrap"><span class="hint">Contoh cepat:</span>${PRESETS.map(([n], i) => html`<button class="btn btn-ghost btn-sm" type="button" data-preset="${i}">${n}</button>`)}${steps.length ? html`<button class="btn btn-ghost btn-sm" type="button" data-clear="1">Kosongkan</button>` : ''}</div>
+      <div class="flow mt" id="flow" role="group" aria-label="Alur kerja">
+        ${steps.map((_, i) => nodeHtml(i))}
+        ${steps.length ? html`<div class="fl-cell"><span class="fl-node fl-end" data-n="fin" data-s="idle" style="--p:0"><span class="fl-fill"></span><span class="fl-lab">SELESAI</span></span><span class="fl-cap" data-c="fin" aria-hidden="true"></span></div>` : ''}
+        <div class="fl-addwrap"><button type="button" class="fl-add" id="flAdd" aria-haspopup="true" aria-expanded="${menuOpen}" aria-label="Tambah langkah">+</button>
+          <div class="fl-menu" id="flMenu" role="menu" ${menuOpen ? '' : 'hidden'}>${Object.entries(STEPS).map(([k, v]) => html`<button type="button" role="menuitem" data-add="${k}"><b>${v.label}</b><span class="hint">${v.info}</span></button>`)}</div></div>
+      </div>
+      ${steps.length ? '' : html`<p class="hint fl-empty">Alur masih kosong. Tekan <b>＋</b> untuk menambah langkah apa saja, dalam urutan yang Anda mau, atau pilih contoh cepat.</p>`}
+      ${cur ? html`<div class="fl-detail" id="flDetail"><div class="fl-dhead"><b>${sel + 1}. ${STEPS[cur.id].label}</b>
+          <span class="mini-btns"><button type="button" data-mv="${sel}" data-d="-1" aria-label="Geser ke kiri" ${sel === 0 ? 'disabled' : ''}>${ico('up', { size: 14 })}</button><button type="button" data-mv="${sel}" data-d="1" aria-label="Geser ke kanan" ${sel === steps.length - 1 ? 'disabled' : ''}>${ico('down', { size: 14 })}</button><button type="button" data-rm="${sel}" aria-label="Hapus langkah">${ico('trash', { size: 14 })}</button></span></div>
+          <span class="hint">${STEPS[cur.id].info}</span>${STEPS[cur.id].field ? html`<div class="pipe-field" data-i="${sel}">${raw(STEPS[cur.id].field(cur.p))}</div>` : ''}</div>` : (steps.length ? html`<p class="hint fl-empty">Klik sebuah kotak untuk mengatur, menggeser, atau menghapusnya.</p>` : '')}
+      <div class="fl-status" id="flStatus" role="status" aria-live="polite"></div>`);
   }
+
+  // ---- pembaruan visual saat berjalan (tanpa menggambar ulang agar transisi air tetap halus)
+  const $n = (k) => host()?.querySelector(`.fl-node[data-n="${k}"]`);
+  const $c = (k) => host()?.querySelector(`.fl-cap[data-c="${k}"]`);
+  const $a = (i) => host()?.querySelector(`.fl-arrow[data-a="${i}"]`);
+  const status = (t, cls = '') => { const e = host()?.querySelector('#flStatus'); if (e) { e.textContent = t; e.className = 'fl-status ' + cls; } };
+  const setNode = (k, s, p, cap) => {
+    const n = $n(k); if (!n) return;
+    n.dataset.s = s; if (p != null) n.style.setProperty('--p', p);
+    if (cap != null) { const c = $c(k); if (c) { c.textContent = cap; c.title = cap; } }
+  };
+  const gerak = () => !gerakMati();
+  const ui = {
+    start: (i) => { setNode(i, 'run', 0.04, 'Mulai…'); $n(i)?.scrollIntoView?.({ block: 'nearest', inline: 'center', behavior: gerak() ? 'smooth' : 'auto' }); },
+    prog: (i, p, msg) => setNode(i, 'run', Math.max(0.04, Math.min(0.97, p)), msg),
+    warn: async (i, msg) => { const n = $n(i); if (!n) return; n.dataset.s = 'warn'; const c = $c(i); if (c) { c.textContent = '⚠ ' + msg; c.title = msg; } status(`Langkah ${i + 1}: ${msg}`, 'warn'); if (gerak()) await tidur(900); n.dataset.s = 'run'; },
+    done: async (i, cap, last) => {
+      setNode(i, 'done', 1, cap);
+      if (gerak()) await tidur(560);
+      const a = $a(i); if (a) a.classList.add('on');
+      if (gerak() && !last) await tidur(420);
+    },
+    err: (i, msg) => { setNode(i, 'err', null, '✕ ' + msg); status(msg, 'err'); },
+  };
 
   return mountTool(root, {
     overline: 'Fitur Spesial', title: ['', 'Alur kerja', ' berantai'], icon: 'merge', runLabel: 'Jalankan semua langkah', history: 'Alur kerja berantai', zipName: 'alur_kerja.zip',
-    intro: 'Susun beberapa langkah lalu jalankan sekaligus: misalnya Rapikan nama → Ubah ke PDF → Gabungkan → Kompres. Setiap langkah memakai hasil langkah sebelumnya; hanya hasil akhir yang dibuat. File asli tidak diubah.',
-    pickTitle: 'Pilih file yang akan diproses', optTitle: 'Susun langkah & jalankan',
+    intro: 'Susun alur sendiri: mulai dari kosong, tekan ＋ untuk menambah langkah apa saja dalam urutan bebas (mis. Cek file → Ubah ke PDF → Gabung → Kompres), lalu jalankan. Tiap langkah terisi seperti air sampai 100% dan menampilkan infonya. File asli tidak diubah.',
+    pickTitle: 'Pilih file yang akan diproses', optTitle: 'Susun alur & jalankan',
     exts: SEMUA, multi: true, previewManual: true,
     options: () => html`<div id="pipe"></div>`,
     afterOptions: (r) => {
       draw();
       r.addEventListener('click', (e) => {
         const t = e.target;
-        const pre = t.closest('[data-preset]'); if (pre) { steps = PRESETS[+pre.dataset.preset][1].map(([id]) => clone(id)); draw(); return; }
-        if (t.closest('#pAddBtn')) { steps.push(clone(r.querySelector('#pAdd').value)); draw(); return; }
-        const rm = t.closest('[data-rm]'); if (rm) { steps.splice(+rm.dataset.rm, 1); draw(); return; }
+        if (running) return;
+        const addb = t.closest('#flAdd');
+        if (addb) { menuOpen = !menuOpen; const m = r.querySelector('#flMenu'); m.hidden = !menuOpen; addb.setAttribute('aria-expanded', menuOpen); if (menuOpen) m.querySelector('button')?.focus(); return; }
+        const ad = t.closest('[data-add]'); if (ad) { steps.push(clone(ad.dataset.add)); sel = steps.length - 1; menuOpen = false; draw(); return; }
+        if (menuOpen && !t.closest('.fl-addwrap')) { menuOpen = false; r.querySelector('#flMenu').hidden = true; r.querySelector('#flAdd').setAttribute('aria-expanded', 'false'); }
+        const pre = t.closest('[data-preset]'); if (pre) { steps = PRESETS[+pre.dataset.preset][1].map(([id]) => clone(id)); sel = -1; draw(); return; }
+        if (t.closest('[data-clear]')) { steps = []; sel = -1; draw(); return; }
+        const nd = t.closest('.fl-node[data-n]'); if (nd && nd.dataset.n !== 'fin') { sel = sel === +nd.dataset.n ? -1 : +nd.dataset.n; draw(); return; }
+        const rm = t.closest('[data-rm]'); if (rm) { steps.splice(+rm.dataset.rm, 1); sel = Math.min(sel, steps.length - 1); draw(); return; }
         const mv = t.closest('[data-mv]');
-        if (mv) { const i = +mv.dataset.mv, j = i + +mv.dataset.d; if (steps[j]) { [steps[i], steps[j]] = [steps[j], steps[i]]; draw(); } }
+        if (mv) { const i = +mv.dataset.mv, j = i + +mv.dataset.d; if (steps[j]) { [steps[i], steps[j]] = [steps[j], steps[i]]; sel = j; draw(); } }
       });
+      r.addEventListener('keydown', (e) => { if (e.key === 'Escape' && menuOpen) { menuOpen = false; r.querySelector('#flMenu').hidden = true; r.querySelector('#flAdd').setAttribute('aria-expanded', 'false'); r.querySelector('#flAdd').focus(); } });
       r.addEventListener('change', (e) => {
         const f = e.target.closest('.pipe-field [data-k]'); if (!f) return;
         steps[+f.closest('.pipe-field').dataset.i].p[f.dataset.k] = f.value;
@@ -76,69 +143,97 @@ export function mountPipeline(root) {
       });
     },
     read: () => ({ steps: steps.map((s) => ({ id: s.id, p: { ...s.p } })) }),
-    validate: (o, sel) => {
-      if (!o.steps.length) throw new P.PdfError('Tambahkan minimal satu langkah.');
-      let semuaPdf = sel.every((f) => isPdf(f.name));
+    validate: (o, sel2) => {
+      if (!o.steps.length) throw new P.PdfError('Alur masih kosong. Tekan ＋ untuk menambah langkah.');
+      let semuaPdf = sel2.every((f) => isPdf(f.name));
       o.steps.forEach((s, i) => {
         if (STEPS[s.id].perlu && !semuaPdf) throw new P.PdfError(`Langkah ${i + 1} (${STEPS[s.id].label}) butuh PDF, tetapi ada file non-PDF. Tambahkan “Ubah semua ke PDF” sebelumnya.`);
         if (STEPS[s.id].jadi) semuaPdf = true;
       });
       if (o.steps.some((s) => s.id === 'watermark' && !String(s.p.teks).trim())) throw new P.PdfError('Isi teks watermark.');
     },
-    confirmTitle: (sel, o) => `Jalankan ${o.steps.length} langkah pada ${sel.length} file?`,
+    confirmTitle: (sel2, o) => `Jalankan ${o.steps.length} langkah pada ${sel2.length} file?`,
     run: async ({ items, opts, buf, signal, onProgress }) => {
-      let docs = [];
-      for (const f of items) docs.push({ name: f.name, data: new Uint8Array(await buf(f)), mime: f.file?.type || '' });
-      const notes = [];
-      const total = opts.steps.length;
-      for (let si = 0; si < total; si++) {
-        const s = opts.steps[si], lab = STEPS[s.id].label;
-        const prog = (k, n) => onProgress((si + (n ? k / n : 0)) / total, `Langkah ${si + 1}/${total} · ${lab}`);
-        const cek = () => { if (signal.aborted) throw new P.PdfError('Dibatalkan.'); };
-        prog(0, 1);
-        if (s.id === 'rapikan') {
-          const plan = rencanaRename(docs.map((d) => d.name));
-          const byName = new Map(docs.map((d) => [d.name, d]));
-          const baru = plan.map((p) => ({ ...byName.get(p.lama), name: p.baru }));
-          const a = analisisNomor(docs.map((d) => d.name));
-          docs = baru;
-          const ch = plan.filter((p) => p.berubah).length;
-          notes.push(`Rapikan: ${ch} nama diubah${a.hilang.length ? `; nomor hilang: ${daftar3(a.hilang)}` : ''}${a.duplikat.length ? `; nomor ganda: ${daftar3(a.duplikat)}` : ''}${a.tanpaNomor ? `; ${a.tanpaNomor} tanpa nomor` : ''}.`);
-        } else if (s.id === 'topdf') {
-          const out = []; const used = new Set(docs.filter((d) => isPdf(d.name)).map((d) => d.name.toLowerCase()));
-          for (let i = 0; i < docs.length; i++) {
-            cek(); prog(i, docs.length);
-            const d = docs[i];
-            if (isPdf(d.name)) { out.push(d); continue; }
-            let r; try { r = await keBerkasPdf(new File([d.data], d.name, { type: d.mime }), { signal }); } catch (e) { if (e instanceof O.OfficeError) throw new P.PdfError(e.message); throw e; }
-            const nama = namaUnik(`${splitExt(d.name).stem}.pdf`, used); used.add(nama.toLowerCase());
-            out.push({ name: nama, data: r.bytes, mime: 'application/pdf' });
+      running = true; sel = -1; draw(); // tampilan bersih: semua kotak kosong
+      host()?.classList.add('running'); root.querySelector('#flow')?.classList.add('running');
+      let si = 0;
+      try {
+        let docs = [];
+        for (const f of items) docs.push({ name: f.name, data: new Uint8Array(await buf(f)), mime: f.file?.type || '' });
+        const notes = [];
+        const total = opts.steps.length;
+        for (si = 0; si < total; si++) {
+          const s = opts.steps[si], lab = STEPS[s.id].label;
+          const cek = () => { if (signal.aborted) throw new P.PdfError('Dibatalkan.'); };
+          const prog = (k, n, msg) => { const f = n ? k / n : 0; onProgress((si + f) / total, `Langkah ${si + 1}/${total} · ${lab}`); ui.prog(si, f, msg || `${Math.round(f * 100)}%`); if (msg) status(`Langkah ${si + 1}/${total} · ${lab} — ${msg}`); };
+          ui.start(si); status(`Langkah ${si + 1}/${total} · ${lab} — memulai…`);
+          let cap = ''; const warns = [];
+          if (gerak()) await tidur(220);
+          if (s.id === 'cek') {
+            const ok = [], bad = [];
+            for (let i = 0; i < docs.length; i++) {
+              cek(); prog(i, docs.length, `memeriksa ${docs[i].name} (${i + 1}/${docs.length})`);
+              const m = await cekBerkas(docs[i]); if (m) bad.push(`${docs[i].name}: ${m}`); else ok.push(docs[i]);
+              if (docs.length < 40 && gerak()) await tidur(120);
+            }
+            if (!ok.length) throw new P.PdfError(`Semua file bermasalah — ${bad.slice(0, 3).join('; ')}.`);
+            docs = ok; cap = `${ok.length} file baik`;
+            if (bad.length) { warns.push(`${bad.length} file dilewati (${bad[0]})`); notes.push(`Cek: dilewati — ${bad.join('; ')}.`); cap += `, ${bad.length} dilewati`; } else notes.push(`Cek: ${ok.length} file baik.`);
+          } else if (s.id === 'rapikan') {
+            prog(0, 1, 'menyusun nama baru…');
+            const plan = rencanaRename(docs.map((d) => d.name));
+            const byName = new Map(docs.map((d) => [d.name, d]));
+            const baru = plan.map((p) => ({ ...byName.get(p.lama), name: p.baru }));
+            const a = analisisNomor(docs.map((d) => d.name));
+            docs = baru;
+            const ch = plan.filter((p) => p.berubah).length;
+            const mk = `${a.hilang.length ? `nomor hilang: ${daftar3(a.hilang)}` : ''}${a.duplikat.length ? `${a.hilang.length ? '; ' : ''}nomor ganda: ${daftar3(a.duplikat)}` : ''}`;
+            notes.push(`Rapikan: ${ch} nama diubah${mk ? `; ${mk}` : ''}${a.tanpaNomor ? `; ${a.tanpaNomor} tanpa nomor` : ''}.`);
+            cap = `${ch} nama diubah`; if (mk) warns.push(mk);
+          } else if (s.id === 'topdf') {
+            const out = []; const used = new Set(docs.filter((d) => isPdf(d.name)).map((d) => d.name.toLowerCase())); let n = 0;
+            for (let i = 0; i < docs.length; i++) {
+              cek(); const d = docs[i]; prog(i, docs.length, `${isPdf(d.name) ? 'melewati' : 'mengubah'} ${d.name} (${i + 1}/${docs.length})`);
+              if (isPdf(d.name)) { out.push(d); continue; }
+              let r; try { r = await keBerkasPdf(new File([d.data], d.name, { type: d.mime }), { signal }); } catch (e) { if (e instanceof O.OfficeError) throw new P.PdfError(e.message); throw e; }
+              if (r.diganti) warns.push(`${r.diganti} karakter di ${d.name} diganti “?”`);
+              const nama = namaUnik(`${splitExt(d.name).stem}.pdf`, used); used.add(nama.toLowerCase());
+              out.push({ name: nama, data: r.bytes, mime: 'application/pdf' }); n++;
+            }
+            docs = out; cap = `${n} diubah ke PDF`;
+          } else if (s.id === 'merge') {
+            const urut = s.p.urut === 'nomor' ? urutkanByNomor(docs, (d) => d.name) : docs;
+            prog(0, 1, `menggabungkan ${urut.length} file…`);
+            const r = await P.gabungPdf(urut.map((d) => ({ name: d.name, buffer: d.data })), { signal, onProgress: (p) => prog(p, 1, `menggabungkan ${urut.length} file… ${Math.round(p * 100)}%`) });
+            docs = [{ name: 'gabungan.pdf', data: r.bytes, mime: 'application/pdf' }];
+            notes.push(`Gabung: ${urut.length} file → ${r.pages} halaman.`); cap = `${r.pages} halaman`;
+          } else {
+            const out = []; let hemat = 0, tdk = 0;
+            for (let i = 0; i < docs.length; i++) {
+              cek(); const d = docs[i]; let data = d.data; prog(i, docs.length, `${lab}: ${d.name} (${i + 1}/${docs.length})`);
+              if (s.id === 'compress') {
+                const b = s.p.level === 'struktur' ? await P.kompresStruktur(d.data, d.name) : await kompresGambar(d.data.buffer.slice(d.data.byteOffset, d.data.byteOffset + d.data.byteLength), d.name, PRESET_KOMPRES[s.p.level], { signal });
+                if (b.byteLength < d.data.byteLength) { notes.push(`Kompres ${d.name}: ${formatBytes(d.data.byteLength)} → ${formatBytes(b.byteLength)}.`); hemat += d.data.byteLength - b.byteLength; data = b; }
+                else { notes.push(`Kompres ${d.name}: tidak lebih kecil, file dipertahankan.`); tdk++; warns.push(`${d.name} sudah optimal, tidak lebih kecil`); }
+              } else if (s.id === 'pagenum') data = await P.nomorHalaman(d.data, d.name, { posisi: s.p.posisi });
+              else if (s.id === 'watermark') data = await P.watermarkTeks(d.data, d.name, { teks: s.p.teks });
+              else if (s.id === 'rotate') data = await P.putarHalaman(d.data, d.name, { derajat: +s.p.derajat });
+              else if (s.id === 'cleanmeta') data = await P.setMetadata(d.data, d.name, { bersihkan: true });
+              out.push({ ...d, data });
+            }
+            docs = out; cap = s.id === 'compress' ? (hemat ? `hemat ${formatBytes(hemat)}` : 'sudah optimal') : `${docs.length} file`;
           }
-          docs = out;
-        } else if (s.id === 'merge') {
-          const urut = s.p.urut === 'nomor' ? urutkanByNomor(docs, (d) => d.name) : docs;
-          const r = await P.gabungPdf(urut.map((d) => ({ name: d.name, buffer: d.data })), { signal, onProgress: (p) => onProgress((si + p) / total, `Langkah ${si + 1}/${total} · ${lab}`) });
-          docs = [{ name: 'gabungan.pdf', data: r.bytes, mime: 'application/pdf' }];
-          notes.push(`Gabung: ${urut.length} file → ${r.pages} halaman.`);
-        } else {
-          const out = [];
-          for (let i = 0; i < docs.length; i++) {
-            cek(); prog(i, docs.length);
-            const d = docs[i]; let data = d.data;
-            if (s.id === 'compress') {
-              const b = s.p.level === 'struktur' ? await P.kompresStruktur(d.data, d.name) : await kompresGambar(d.data.buffer.slice(d.data.byteOffset, d.data.byteOffset + d.data.byteLength), d.name, PRESET_KOMPRES[s.p.level], { signal });
-              if (b.byteLength < d.data.byteLength) { notes.push(`Kompres ${d.name}: ${formatBytes(d.data.byteLength)} → ${formatBytes(b.byteLength)}.`); data = b; }
-              else notes.push(`Kompres ${d.name}: tidak lebih kecil, file dipertahankan.`);
-            } else if (s.id === 'pagenum') data = await P.nomorHalaman(d.data, d.name, { posisi: s.p.posisi });
-            else if (s.id === 'watermark') data = await P.watermarkTeks(d.data, d.name, { teks: s.p.teks });
-            else if (s.id === 'rotate') data = await P.putarHalaman(d.data, d.name, { derajat: +s.p.derajat });
-            else if (s.id === 'cleanmeta') data = await P.setMetadata(d.data, d.name, { bersihkan: true });
-            out.push({ ...d, data });
-          }
-          docs = out;
+          if (warns.length) await ui.warn(si, warns[0] + (warns.length > 1 ? ` (+${warns.length - 1})` : ''));
+          await ui.done(si, cap, false);
+          status(`Langkah ${si + 1}/${total} · ${lab} selesai — ${cap}`);
         }
-      }
-      return docs.map((d, i) => ({ name: d.name, bytes: d.data, mime: isPdf(d.name) ? 'application/pdf' : d.mime || undefined, meta: i === 0 ? notes.join(' ').slice(0, 600) : undefined }));
+        setNode('fin', 'done', 1, `${docs.length} file hasil`);
+        status(`Semua ${total} langkah selesai — ${docs.length} file hasil.`, 'ok');
+        return docs.map((d, i) => ({ name: d.name, bytes: d.data, mime: isPdf(d.name) ? 'application/pdf' : d.mime || undefined, meta: i === 0 ? notes.join(' ').slice(0, 600) : undefined }));
+      } catch (e) {
+        if (signal.aborted) { ui.err(si, 'Dibatalkan'); } else ui.err(si, e.message || 'Gagal');
+        throw e;
+      } finally { running = false; root.querySelector('#flow')?.classList.remove('running'); }
     },
   });
 }
