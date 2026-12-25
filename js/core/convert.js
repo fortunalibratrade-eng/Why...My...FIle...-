@@ -37,16 +37,70 @@ function barisKePar(teks) {
   return out;
 }
 
+/** Markdown → blok: judul, daftar, tabel pipa, kode; tanda tebal, miring, kode dan tautan dibersihkan. */
+function inlineMd(t) {
+  return t.replace(/!\[([^\]]*)\]\([^)]*\)/g, '$1').replace(/\[([^\]]+)\]\(([^)\s]+)[^)]*\)/g, (m, a, u) => (a === u ? a : `${a} (${u})`))
+    .replace(/(\*\*|__)(.+?)\1/g, '$2').replace(/(^|[\s(])[*_]([^*_\s][^*_]*?)[*_](?=[\s).,;:!?]|$)/g, '$1$2').replace(/~~(.+?)~~/g, '$1').replace(/`([^`]+)`/g, '$1').replace(/<\/?[a-z][^>]*>/gi, '').replace(/\\([\\`*_{}\[\]()#+\-.!|>])/g, '$1');
+}
+export function mdKeBlok(src) {
+  const out = []; const L = src.replace(/^\ufeff/, '').split(/\r?\n/);
+  let para = [], i = 0;
+  const flush = () => { if (para.length) { out.push({ t: 'p', text: inlineMd(para.join(' ')) }); para = []; } };
+  const cells = (l) => l.trim().replace(/^\||\|$/g, '').split(/(?<!\\)\|/).map((c) => inlineMd(c.trim().replace(/\\\|/g, '|')));
+  while (i < L.length) {
+    const ln = L[i];
+    if (/^\s*(```|~~~)/.test(ln)) { // blok kode
+      flush(); const tag = ln.trim().slice(0, 3); i++;
+      while (i < L.length && !L[i].trim().startsWith(tag)) { out.push({ t: 'p', text: L[i], mono: true }); i++; }
+      i++; continue;
+    }
+    if (!ln.trim()) { flush(); i++; continue; }
+    let m;
+    if ((m = /^\s{0,3}(#{1,6})\s+(.*?)\s*#*\s*$/.exec(ln))) { flush(); out.push({ t: 'h', text: inlineMd(m[2]), level: Math.min(3, m[1].length) }); i++; continue; }
+    if (/^\s{0,3}([-*_])(\s*\1){2,}\s*$/.test(ln) && !para.length) { i++; continue; }
+    if (/^\s{0,3}(=+|-+)\s*$/.test(ln) && para.length === 1) { out.push({ t: 'h', text: inlineMd(para[0]), level: /=/.test(ln) ? 1 : 2 }); para = []; i++; continue; }
+    if (ln.includes('|') && i + 1 < L.length && /^\s*\|?\s*:?-{2,}:?\s*(\|\s*:?-{2,}:?\s*)*\|?\s*$/.test(L[i + 1])) { // tabel pipa
+      flush(); const rows = [cells(ln)]; i += 2;
+      while (i < L.length && L[i].trim() && L[i].includes('|')) { rows.push(cells(L[i])); i++; }
+      out.push({ t: 'table', rows }); continue;
+    }
+    if ((m = /^(\s*)([-*+]|\d{1,3}[.)])\s+(?:\[( |x|X)\]\s+)?(.*)$/.exec(ln))) {
+      flush(); const lvl = Math.min(3, Math.floor(m[1].replace(/\t/g, '    ').length / 2));
+      const mark = /\d/.test(m[2]) ? m[2].replace(')', '.') : (m[3] ? (m[3] === ' ' ? '☐' : '☑') : '•');
+      let t = m[4]; i++;
+      while (i < L.length && /^\s{2,}\S/.test(L[i]) && !/^\s*([-*+]|\d{1,3}[.)])\s/.test(L[i])) { t += ' ' + L[i].trim(); i++; }
+      out.push({ t: 'p', text: '    '.repeat(lvl) + (mark === '☐' || mark === '☑' ? '[' + (mark === '☑' ? 'x' : ' ') + '] ' : mark + ' ') + inlineMd(t) }); continue;
+    }
+    if ((m = /^\s{0,3}>\s?(.*)$/.exec(ln))) { flush(); out.push({ t: 'p', text: '“' + inlineMd(m[1]) + '”' }); i++; continue; }
+    para.push(ln.trim()); i++;
+  }
+  flush();
+  return out.filter((b) => b.rows || b.mono || b.text !== '');
+}
+
 function htmlKeBlok(src) {
   const doc = new DOMParser().parseFromString(src, 'text/html');
   doc.querySelectorAll('script,style,noscript,template').forEach((e) => e.remove());
   const out = [];
+  const daftar = (list, lvl) => {
+    let n = +list.getAttribute('start') || 1; const ol = list.tagName.toLowerCase() === 'ol';
+    for (const li of list.children) {
+      if (li.tagName.toLowerCase() !== 'li') continue;
+      const kl = li.cloneNode(true); kl.querySelectorAll('ul,ol').forEach((x) => x.remove());
+      const t = kl.textContent.replace(/\s+/g, ' ').trim();
+      if (t) out.push({ t: 'p', text: '    '.repeat(Math.min(lvl, 3)) + (ol ? `${n}. ` : lvl ? '◦ ' : '• ') + t });
+      n++;
+      for (const sub of li.children) if (/^(ul|ol)$/i.test(sub.tagName)) daftar(sub, lvl + 1);
+    }
+  };
   const walk = (el) => {
     for (const c of el.children) {
       const tag = c.tagName.toLowerCase();
       if (/^h[1-6]$/.test(tag)) out.push({ t: 'h', text: c.textContent.trim(), level: Math.min(3, +tag[1]) });
       else if (tag === 'table') { const rows = [...c.querySelectorAll('tr')].map((r) => [...r.children].map((x) => x.textContent.trim())); if (rows.length) out.push({ t: 'table', rows }); }
-      else if (tag === 'p' || tag === 'li' || tag === 'pre' || tag === 'blockquote') { const t = c.textContent.trim(); if (t) out.push({ t: 'p', text: tag === 'li' ? '• ' + t : t }); }
+      else if (tag === 'ul' || tag === 'ol') daftar(c, 0);
+      else if (tag === 'p' || tag === 'pre' || tag === 'blockquote') { const t = c.textContent.trim(); if (t) out.push({ t: 'p', text: t }); }
+      else if (tag === 'li') { const t = c.textContent.trim(); if (t) out.push({ t: 'p', text: '• ' + t }); }
       else if (c.children.length) walk(c);
       else { const t = c.textContent.trim(); if (t) out.push({ t: 'p', text: t }); }
     }
@@ -63,6 +117,7 @@ export async function keBlok(file, { signal, onProgress } = {}) {
   if (k === 'teks') {
     let s = await decodeTeks(file);
     if (e === 'json') { try { s = JSON.stringify(JSON.parse(s), null, 2); } catch { /* biarkan apa adanya */ } }
+    if (e === 'md') return { blok: mdKeBlok(s), catatan };
     return { blok: s.split(/\r?\n/).map((t) => ({ t: 'p', text: t })), catatan };
   }
   if (k === 'tabel') return { blok: [{ t: 'table', rows: O.parseCsv(await decodeTeks(file), e === 'tsv' ? '\t' : undefined) }], catatan };
@@ -77,8 +132,8 @@ export async function keBlok(file, { signal, onProgress } = {}) {
   }
   if (k === 'ppt') {
     const sl = e === 'pptx' ? await O.bacaPptx(await bytes(file), file.name) : (await O.bacaOdf(await bytes(file), file.name)).slides;
-    catatan.push('Gambar dan desain slide tidak ikut; hanya teks.');
-    return { blok: sl.flatMap((l, i) => [{ t: 'h', text: `Slide ${i + 1}${l[0] ? ': ' + l[0] : ''}`, level: 2 }, ...l.slice(1).map((t) => ({ t: 'p', text: t }))]), catatan };
+    catatan.push(e === 'pptx' ? 'Teks dan gambar slide ikut; warna latar dan animasi tidak.' : 'Hanya teks slide yang ikut; gambar dan desain tidak.');
+    return { blok: sl.flatMap((l, i) => [{ t: 'h', text: `Slide ${i + 1}${l[0] ? ': ' + l[0] : ''}`, level: 2 }, ...l.slice(1).map((t) => ({ t: 'p', text: t })), ...(l.images || []).map((g) => ({ t: 'img', ...g }))]), catatan };
   }
   if (k === 'pdf') {
     const p = await bukaPdf(await file.arrayBuffer(), file.name);
@@ -104,6 +159,38 @@ export async function keBlok(file, { signal, onProgress } = {}) {
   throw new O.OfficeError(`Jenis file "${file.name}" belum didukung.`);
 }
 
+/** "1.234,50" / "1,234.50" / "-12" → string angka baku, atau null bila bukan angka (nol di depan = tetap teks). */
+export function keAngka(t) {
+  const x = t.trim().replace(/^\((.*)\)$/, '-$1');
+  if (!/^[-+]?(?:Rp\.?\s?|\$|€)?\s?\d[\d.,]*$/.test(x)) return null;
+  let v = x.replace(/^[-+]?(?:Rp\.?\s?|\$|€)?\s?/, (m) => (m.trim().startsWith('-') ? '-' : '')).replace(/\s/g, '');
+  const neg = v.startsWith('-'); if (neg) v = v.slice(1);
+  const dots = (v.match(/\./g) || []).length, com = (v.match(/,/g) || []).length;
+  if (dots && com) { const dec = v.lastIndexOf('.') > v.lastIndexOf(',') ? '.' : ','; const g = dec === '.' ? ',' : '.'; v = v.split(g).join('').replace(dec, '.'); }
+  else if (com) v = com > 1 || /^\d{1,3}(,\d{3})+$/.test(v) ? v.replace(/,/g, '') : v.replace(',', '.');
+  else if (dots === 1 && /^[1-9]\d{0,2}\.\d{3}$/.test(v)) v = v.replace('.', '');
+  else if (dots > 1) { if (!/^\d{1,3}(\.\d{3})+$/.test(v)) return null; v = v.replace(/\./g, ''); }
+  if (!/^\d+(\.\d+)?$/.test(v)) return null;
+  if (/^0\d/.test(v)) return null;
+  if (v.replace('.', '').length > 15) return null;
+  return (neg ? '-' : '') + v;
+}
+/** Segmen per baris (dengan posisi x) → baris sel; kolom ditentukan dari posisi awal teks yang berulang. */
+export function kolomDariBaris(lines) {
+  const multi = lines.filter((l) => l.length > 1);
+  const starts = []; // klaster posisi x
+  for (const l of multi) for (const g of l) { const k = starts.find((q) => Math.abs(q.x - g.x) <= 5); if (k) { k.n++; k.x = (k.x * (k.n - 1) + g.x) / k.n; } else starts.push({ x: g.x, n: 1 }); }
+  const min = Math.max(2, Math.ceil(multi.length * 0.25));
+  const cols = starts.filter((q) => q.n >= min).map((q) => q.x).sort((a, b) => a - b);
+  return lines.map((l) => {
+    if (cols.length < 2 || l.length < 2) return [l.map((g) => g.s).join(' ')];
+    const row = Array(cols.length).fill('');
+    for (const g of l) { let ci = 0; for (let i = 0; i < cols.length; i++) if (cols[i] <= g.x + 5) ci = i; row[ci] = row[ci] ? row[ci] + ' ' + g.s : g.s; }
+    while (row.length > 1 && row[row.length - 1] === '') row.pop();
+    return row.map((v) => { const n = keAngka(v); return n === null ? v : n; });
+  });
+}
+
 /** Seluruh file → { sheets:[{name,rows}], catatan } */
 export async function keTabel(file, { signal, onProgress } = {}) {
   const k = kelas(file.name), e = extOf(file.name), catatan = [];
@@ -116,6 +203,12 @@ export async function keTabel(file, { signal, onProgress } = {}) {
       if (arr.every((r) => Array.isArray(r))) return { sheets: [{ name: 'JSON', rows: arr.map((r) => r.map((x) => (x && typeof x === 'object' ? JSON.stringify(x) : x ?? ''))) }], catatan };
       const keys = [...new Set(arr.flatMap((r) => (r && typeof r === 'object' ? Object.keys(r) : ['nilai'])))];
       return { sheets: [{ name: 'JSON', rows: [keys, ...arr.map((r) => keys.map((key) => { const v = r && typeof r === 'object' ? r[key] : r; return v && typeof v === 'object' ? JSON.stringify(v) : v ?? ''; }))] }], catatan };
+    }
+    if (e === 'md') {
+      const bl = mdKeBlok(s); const tb = bl.filter((b) => b.t === 'table');
+      if (tb.length) return { sheets: tb.map((t, i) => ({ name: `Tabel ${i + 1}`, rows: t.rows.map((r) => r.map((v) => keAngka(v) ?? v)) })), catatan };
+      catatan.push('Tidak ada tabel di dokumen; setiap paragraf menjadi satu baris.');
+      return { sheets: [{ name: 'Teks', rows: bl.filter((b) => b.text).map((b) => [b.text]) }], catatan };
     }
     const d = O.deteksiDelimiter(s);
     if (d) return { sheets: [{ name: stem(file.name).slice(0, 31), rows: O.parseCsv(s, d) }], catatan };
@@ -131,23 +224,42 @@ export async function keTabel(file, { signal, onProgress } = {}) {
     catatan.push('Tidak ada tabel di dokumen; setiap paragraf menjadi satu baris.');
     return { sheets: [{ name: 'Teks', rows: blok.filter((b) => b.text).map((b) => [b.text]) }], catatan };
   }
-  if (k === 'ppt') { const { blok } = await keBlok(file); catatan.push('Hanya teks slide.'); return { sheets: [{ name: 'Slide', rows: blok.filter((b) => b.text).map((b) => [b.text]) }], catatan }; }
+  if (k === 'ppt') { const { blok } = await keBlok(file); catatan.push('Hanya teks slide (gambar tidak masuk ke tabel).'); return { sheets: [{ name: 'Slide', rows: blok.filter((b) => b.text).map((b) => [b.text]) }], catatan }; }
   if (k === 'pdf') {
-    const p = await bukaPdf(await file.arrayBuffer(), file.name); const rows = [];
+    const p = await bukaPdf(await file.arrayBuffer(), file.name); const sheets = []; let adaTabel = false;
     try {
       for (let i = 1; i <= p.numPages; i++) {
         if (signal?.aborted) throw new O.OfficeError('Dibatalkan.');
         onProgress?.(i / p.numPages, `Halaman ${i}/${p.numPages}`);
-        for (const ln of (await p.teks(i)).split('\n')) if (ln.trim()) rows.push(ln.trim().split(/\t|\s{2,}/));
+        const r = kolomDariBaris(await p.segmenBaris(i));
+        if (r.length) { sheets.push(r); if (r.some((x) => x.length > 1)) adaTabel = true; }
       }
     } finally { await p.destroy(); }
-    if (!rows.length) throw new O.OfficeError(`"${file.name}" tidak berisi teks (kemungkinan hasil scan). OCR belum tersedia.`);
-    catatan.push('Kolom ditebak dari spasi lebar; periksa hasilnya. Tabel kompleks mungkin tidak rapi.');
+    if (!sheets.length) throw new O.OfficeError(`"${file.name}" tidak berisi teks (kemungkinan hasil scan). OCR belum tersedia.`);
+    const rows = sheets.flat();
+    catatan.push(adaTabel ? 'Kolom ditebak dari posisi teks di halaman dan angka diubah menjadi angka sungguhan; periksa hasilnya. Tabel kompleks (sel gabungan, tanpa jarak antar kolom) mungkin tidak rapi.' : 'Tidak terdeteksi kolom; setiap baris teks menjadi satu baris sel.');
     return { sheets: [{ name: 'PDF', rows }], catatan };
   }
   throw new O.OfficeError(`"${file.name}" tidak bisa dijadikan tabel.`);
 }
 
+/** Satu slide bertubuh terlalu banyak → beberapa slide (lanjutan). */
+function bagiSlide(title, lines) {
+  const ls = lines.flatMap((x) => pecahTeks(x, 420)); const out = []; let cur = [], n = 0;
+  for (const l of ls) { if (cur.length && (cur.length >= 9 || n + l.length > 900)) { out.push(cur); cur = []; n = 0; } cur.push(l); n += l.length; }
+  out.push(cur);
+  return out.map((x, i) => ({ title: i && title ? `${title} (lanjutan)` : title, lines: x }));
+}
+/** Pecah teks panjang di batas kalimat/kata agar muat di satu slide. */
+export function pecahTeks(t, maks) {
+  if (t.length <= maks) return [t];
+  const out = []; let cur = '';
+  for (const w of t.split(/(?<=[.!?;:])\s+|\s+/)) {
+    if (cur && (cur + ' ' + w).length > maks) { out.push(cur); cur = w; } else cur = cur ? cur + ' ' + w : w;
+  }
+  if (cur) out.push(cur);
+  return out;
+}
 /** Seluruh file → { slides:[{title?,lines?,image?}], catatan } */
 export async function keSlide(file, { signal, onProgress } = {}) {
   const k = kelas(file.name), catatan = [];
@@ -169,8 +281,8 @@ export async function keSlide(file, { signal, onProgress } = {}) {
   if (k === 'ppt') {
     const e = extOf(file.name);
     const sl = e === 'pptx' ? await O.bacaPptx(await bytes(file), file.name) : (await O.bacaOdf(await bytes(file), file.name)).slides;
-    catatan.push('Hanya teks slide yang dipindahkan; gambar dan desain tidak ikut.');
-    return { slides: sl.map((l) => ({ title: l[0] || '', lines: l.slice(1) })), catatan };
+    catatan.push(e === 'pptx' ? 'Teks dan gambar slide dipindahkan (gambar menjadi slide tersendiri); desain/animasi tidak ikut.' : 'Hanya teks slide yang dipindahkan; gambar dan desain tidak ikut.');
+    return { slides: sl.flatMap((l) => [...bagiSlide(l[0] || '', l.slice(1)), ...(l.images || []).map((g) => ({ image: g }))]), catatan };
   }
   if (k === 'excel' || k === 'tabel') {
     const { sheets } = await keTabel(file); const slides = [];
@@ -184,7 +296,14 @@ export async function keSlide(file, { signal, onProgress } = {}) {
     if (b.t === 'h') { flush(); cur = { title: b.text, lines: [] }; }
     else if (b.t === 'img') { flush(); slides.push({ image: b }); }
     else if (b.t === 'table') { flush(); for (let i = 0; i < b.rows.length; i += 12) slides.push({ title: 'Tabel', lines: b.rows.slice(i, i + 12).map((r) => r.join('  |  ')) }); }
-    else if (b.t === 'p' && b.text.trim()) { if (!cur) cur = { title: slides.length ? '' : stem(file.name), lines: [] }; if (cur.lines.length >= 7) { const t = cur.title; flush(); cur = { title: t ? `${t} (lanjutan)` : '', lines: [] }; } cur.lines.push(b.text); }
+    else if (b.t === 'p' && b.text.trim()) {
+      for (const potong of pecahTeks(b.text.trim(), 420)) {
+        if (!cur) cur = { title: slides.length ? '' : stem(file.name), lines: [] };
+        const jml = cur.lines.reduce((n, l) => n + l.length, 0);
+        if (cur.lines.length >= 7 || (cur.lines.length && jml + potong.length > 800)) { const t = cur.title.replace(/ \(lanjutan\)$/, ''); flush(); cur = { title: t ? `${t} (lanjutan)` : '', lines: [] }; }
+        cur.lines.push(potong);
+      }
+    }
   }
   flush();
   if (!slides.length) throw new O.OfficeError(`"${file.name}" tidak berisi konten yang bisa dijadikan slide.`);
@@ -224,8 +343,9 @@ export async function keBerkasPdf(file, { signal, onProgress } = {}) {
     }
   }
   const { blok, catatan } = await keBlok(file, { signal, onProgress });
-  if (!blok.length) throw new O.OfficeError(`"${file.name}" tidak berisi konten.`);
-  const r = await O.blokKePdf(blok);
+  if (!blok.some((b) => b.rows || b.bytes || (b.text && b.text.trim()))) throw new O.OfficeError(`"${file.name}" tidak berisi konten.`);
+  const r = await O.blokKePdf(blok, { ukuran: kelas(file.name) === 'word' ? 12 : 11 });
+  if (kelas(file.name) === 'word') catatan.push('Tata letak ODT disederhanakan (teks, judul, tabel, gambar); jumlah halaman bisa berbeda dari aslinya.');
   return { bytes: r.bytes, halaman: r.halaman, diganti: r.diganti, catatan, setia: false };
 }
 

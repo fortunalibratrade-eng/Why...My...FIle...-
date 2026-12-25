@@ -46,7 +46,8 @@ test('XLSX: angka numerik, "007" teks, nama sheet unik, baca kembali', async () 
 test('PPTX: tulis lalu baca teks', async () => {
   const b = await O.buatPptx(SLIDES); fs.writeFileSync(`${out}/t.pptx`, b);
   const r = await O.bacaPptx(b);
-  assert.equal(r.length, 2); assert.deepEqual(r[0], ['Pembuka', 'satu', 'dua & tiga']); assert.deepEqual(r[1], []);
+  assert.equal(r.length, 2); assert.deepEqual([...r[0]], ['Pembuka', 'satu', 'dua & tiga']); assert.equal(r[1].length, 0);
+  assert.equal(r[1].images.length, 1); assert.equal(r[1].images[0].type, 'png'); assert.equal(r[1].images[0].w, 1);
 });
 
 test('ODT/ODS/ODP: tulis lalu baca kembali; mimetype entri pertama', async () => {

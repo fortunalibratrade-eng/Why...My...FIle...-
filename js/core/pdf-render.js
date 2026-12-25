@@ -110,6 +110,31 @@ export async function bukaPdf(buffer, nama) {
       page.cleanup();
       return new Promise((res, rej) => canvas.toBlob((b) => (b ? res(b) : rej(new Error('Gagal membuat gambar'))), format, quality));
     },
+    /** Segmen teks per baris dengan posisi x (untuk menebak kolom tabel). */
+    async segmenBaris(n) {
+      const page = await doc.getPage(n);
+      const tc = await page.getTextContent(); const its = [];
+      for (const it of tc.items) {
+        if (!('str' in it) || !it.str.trim() || !it.transform) continue;
+        const sz = Math.hypot(it.transform[0], it.transform[1]) || 10;
+        its.push({ s: it.str, x: it.transform[4], y: it.transform[5], w: it.width || it.str.length * sz * 0.5, sz });
+      }
+      page.cleanup();
+      its.sort((a, b) => b.y - a.y || a.x - b.x);
+      const lines = [];
+      for (const it of its) { const l = lines.find((q) => Math.abs(q.y - it.y) <= Math.max(2, it.sz * 0.3)); if (l) l.it.push(it); else lines.push({ y: it.y, it: [it] }); }
+      lines.sort((a, b) => b.y - a.y);
+      return lines.map((l) => {
+        l.it.sort((a, b) => a.x - b.x); const seg = [];
+        for (const it of l.it) {
+          const p = seg[seg.length - 1];
+          if (p && it.x - (p.x + p.w) < it.sz * 0.7) { p.s += (it.x - (p.x + p.w) > it.sz * 0.12 ? ' ' : '') + it.s; p.w = it.x + it.w - p.x; }
+          else seg.push({ s: it.s, x: it.x, w: it.w });
+        }
+        seg.forEach((g) => { g.s = g.s.trim(); });
+        return seg;
+      });
+    },
     async teks(n) {
       const page = await doc.getPage(n);
       const tc = await page.getTextContent();

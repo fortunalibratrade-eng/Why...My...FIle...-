@@ -350,6 +350,15 @@ export async function bacaXlsx(buf, nama = 'tabel.xlsx') {
   return sheets;
 }
 
+/** Ukuran & jenis PNG/JPEG dari header; null bila bukan keduanya. */
+export function ukuranGambar(b) {
+  if (b[0] === 0x89 && b[1] === 0x50) return { type: 'png', w: (b[16] << 24 | b[17] << 16 | b[18] << 8 | b[19]) >>> 0, h: (b[20] << 24 | b[21] << 16 | b[22] << 8 | b[23]) >>> 0 };
+  if (b[0] === 0xff && b[1] === 0xd8) {
+    let i = 2;
+    while (i + 9 < b.length) { if (b[i] !== 0xff) { i++; continue; } const m = b[i + 1]; if (m >= 0xc0 && m <= 0xcf && m !== 0xc4 && m !== 0xc8 && m !== 0xcc) return { type: 'jpeg', h: b[i + 5] << 8 | b[i + 6], w: b[i + 7] << 8 | b[i + 8] }; i += 2 + (b[i + 2] << 8 | b[i + 3]); }
+  }
+  return null;
+}
 export async function bacaPptx(buf, nama = 'slide.pptx') {
   const zip = await bukaZip(buf, nama);
   const names = Object.keys(zip.files).filter((n) => /^ppt\/slides\/slide\d+\.xml$/.test(n)).sort((a, b) => parseInt(a.match(/(\d+)\.xml/)[1], 10) - parseInt(b.match(/(\d+)\.xml/)[1], 10));
@@ -358,6 +367,18 @@ export async function bacaPptx(buf, nama = 'slide.pptx') {
   for (const n of names) {
     const x = await zip.file(n).async('string');
     const lines = [...x.matchAll(/<a:p>[\s\S]*?<\/a:p>/g)].map((p) => teksDari(p[0], 'a:t')).filter((t) => t.trim());
+    lines.images = [];
+    try { // gambar slide (PNG/JPEG) sesuai urutan kemunculan
+      const rf = zip.file(n.replace('slides/', 'slides/_rels/') + '.rels');
+      const rels = rf ? await rf.async('string') : '';
+      const map = {}; for (const m of rels.matchAll(/<Relationship\b[^>]*>/g)) { const id = /Id="([^"]+)"/.exec(m[0])?.[1], tg = /Target="([^"]+)"/.exec(m[0])?.[1]; if (id && tg) map[id] = tg; }
+      for (const m of x.matchAll(/<a:blip\b[^>]*r:embed="([^"]+)"/g)) {
+        let tg = map[m[1]]; if (!tg || !/\.(png|jpe?g)$/i.test(tg)) continue;
+        tg = tg.startsWith('/') ? tg.slice(1) : 'ppt/' + tg.replace(/^\.\.\//, '');
+        const f = zip.file(tg); if (!f) continue;
+        const bytes = await f.async('uint8array'); const dim = ukuranGambar(bytes); if (dim) lines.images.push({ bytes, ...dim });
+      }
+    } catch { /* gambar opsional */ }
     slides.push(lines);
   }
   return slides;
@@ -399,13 +420,26 @@ export async function bacaOdf(buf, nama = 'berkas.odt') {
 
 // ------------------------------------------------------------------ Teks → PDF (pdf-lib)
 const CP1252 = new Set([0x20ac, 0x201a, 0x0192, 0x201e, 0x2026, 0x2020, 0x2021, 0x02c6, 0x2030, 0x0160, 0x2039, 0x0152, 0x017d, 0x2018, 0x2019, 0x201c, 0x201d, 0x2022, 0x2013, 0x2014, 0x02dc, 0x2122, 0x0161, 0x203a, 0x0153, 0x017e, 0x0178]);
-/** Ganti karakter di luar WinAnsi dengan "?" dan hitung berapa yang diganti. */
+const TR_KHUSUS = { 'İ': 'I', 'ı': 'i', 'Ł': 'L', 'ł': 'l', 'Đ': 'D', 'đ': 'd', 'Ħ': 'H', 'ħ': 'h', 'ŉ': "'n", 'ĸ': 'k', 'Ŀ': 'L', 'ŀ': 'l', 'Ə': 'E', 'ə': 'e', 'ẞ': 'SS', '№': 'No', '−': '-', '‐': '-', '‑': '-', '‒': '-', '―': '-', '‹': '<', '›': '>', '′': "'", '″': '"', '→': '->', '←': '<-', '↔': '<->', '≤': '<=', '≥': '>=', '≠': '!=', '≈': '~', '✓': 'v', '✔': 'v', '☐': '[ ]', '☑': '[x]', '◦': 'o', '▪': '-', '■': '-', '€': '€' };
+const TR_CYR = { а: 'a', б: 'b', в: 'v', г: 'g', д: 'd', е: 'e', ё: 'yo', ж: 'zh', з: 'z', и: 'i', й: 'y', к: 'k', л: 'l', м: 'm', н: 'n', о: 'o', п: 'p', р: 'r', с: 's', т: 't', у: 'u', ф: 'f', х: 'kh', ц: 'ts', ч: 'ch', ш: 'sh', щ: 'shch', ъ: '', ы: 'y', ь: '', э: 'e', ю: 'yu', я: 'ya', і: 'i', ї: 'yi', є: 'ye', ґ: 'g', ў: 'u' };
+const TR_GRK = { α: 'a', β: 'b', γ: 'g', δ: 'd', ε: 'e', ζ: 'z', η: 'i', θ: 'th', ι: 'i', κ: 'k', λ: 'l', μ: 'm', ν: 'n', ξ: 'x', ο: 'o', π: 'p', ρ: 'r', σ: 's', ς: 's', τ: 't', υ: 'y', φ: 'f', χ: 'ch', ψ: 'ps', ω: 'o' };
+/** Huruf di luar WinAnsi → padanan Latin terdekat (diakritik dibuang, Sirilik/Yunani dilatinkan); null bila tak ada. */
+export function alihkanLatin(c) {
+  if (TR_KHUSUS[c] !== undefined) return TR_KHUSUS[c];
+  const lo = c.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, ''), up = c.toLowerCase() !== c;
+  const m = TR_CYR[lo] ?? TR_GRK[lo];
+  if (m !== undefined) return up ? m.charAt(0).toUpperCase() + m.slice(1) : m;
+  const d = c.normalize('NFD').replace(/[\u0300-\u036f]/g, '');
+  if (d !== c && /^[\x20-\x7e\xa1-\xff]+$/.test(d)) return d;
+  return null;
+}
+/** Ganti karakter di luar WinAnsi dengan padanan Latin (atau "?") dan hitung yang benar-benar menjadi "?". */
 export function bersihWinAnsi(s) {
   let n = 0;
   const t = String(s).replace(/\r/g, '').replace(/\t/g, '    ').replace(/[\u00a0\u2007\u202f]/g, ' ').replace(/[\u200b-\u200d\ufeff]/g, '').replace(/[^\n]/gu, (c) => {
     const k = c.codePointAt(0);
     if ((k >= 0x20 && k <= 0x7e) || (k >= 0xa1 && k <= 0xff) || CP1252.has(k)) return c;
-    if (k === 0x20) return c;
+    const a = alihkanLatin(c); if (a !== null) return a;
     n++; return '?';
   });
   return { text: t, diganti: n };
@@ -445,7 +479,7 @@ export async function blokKePdf(blok, { ukuran = 11 } = {}) {
     if (b.t === 'pb') { baru(); continue; }
     if (b.t === 'h') { y -= 6; tulis(b.text, FB, [0, 18, 15, 13][Math.min(3, b.level || 1)], 24); y -= 2; continue; }
     if (b.t === 'table') {
-      const n = Math.max(1, ...b.rows.map((r) => r.length)), fs = n > 10 ? 7.5 : 9, pad = 3.5, lead = fs * 1.3;
+      const n = Math.max(1, ...b.rows.map((r) => r.length)), fs = n > 10 ? 7.5 : n > 6 ? 9 : n > 3 ? 10 : 11, pad = 3.5, lead = fs * 1.3;
       const txt = b.rows.map((r) => Array.from({ length: n }, (_, i) => { const v = bersihWinAnsi(String(r[i] ?? '')); diganti += v.diganti; return v.text; }));
       // lebar kolom: sebanding dengan isi (kata terpanjang ≤ lebar ≤ isi terpanjang), lalu diskalakan ke lebar halaman
       const lw = (t, f) => f.widthOfTextAtSize(t, fs);
@@ -461,6 +495,7 @@ export async function blokKePdf(blok, { ukuran = 11 } = {}) {
         if (extra <= 0) cols = minW.map((m) => (m * W) / minW.reduce((x, y2) => x + y2, 0));
         else { const room = natW.map((v, i) => v - minW[i]); const rs = room.reduce((x, y2) => x + y2, 0) || 1; cols = minW.map((m, i) => m + (room[i] * extra) / rs); }
       }
+      if (tot() < W) { const f = Math.min(W / tot(), 1.8); cols = cols.map((v) => v * f); }
       const x0 = M, num = (t) => /^[-+]?[\d.,]+%?$/.test(t.trim());
       const grid = L.rgb(0.62, 0.62, 0.62);
       const drawRow = (r, ri, hdr) => {
@@ -492,6 +527,7 @@ export async function blokKePdf(blok, { ukuran = 11 } = {}) {
       need(h); y -= h; page.drawImage(img, { x: M + (W - w) / 2, y, width: w, height: h }); y -= 8; continue;
     }
     if (!String(b.text ?? '').trim()) { y -= ukuran * 0.8; continue; }
+    if (b.mono) { tulis(b.text, FM, ukuran - 1.5, (ukuran - 1.5) * 1.35); continue; }
     tulis(b.text, F, ukuran, ukuran * 1.45); y -= 3;
   }
   return { bytes: await d.save({ useObjectStreams: true }), diganti, halaman: d.getPageCount() };

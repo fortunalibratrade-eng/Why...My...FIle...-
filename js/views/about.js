@@ -2,7 +2,7 @@ import { html, setHtml } from '../core/utils.js';
 import { AUTHOR, waLink } from '../core/author.js';
 import { ico } from '../components/icons.js';
 
-export const VERSION = '1.14.0';
+export const VERSION = '1.15.0';
 export const BUILD = '2026.11';
 
 export function mount(root) {
