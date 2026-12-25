@@ -1,0 +1,102 @@
+/* ==========================================================================
+   Tata letak lebar kiri-kanan (v1.18) + kaca yang lebih nyata
+   ========================================================================== */
+:root { --maxw: 1240px; }
+@media (min-width: 1700px) { :root { --maxw: 1500px; } }
+@media (min-width: 2200px) { :root { --maxw: 1760px; } }
+.view-tool { max-width: none; }
+
+/* ---------- hero: teks kiri, ilustrasi kaca kanan ---------- */
+.hero { position: relative; overflow: hidden; }
+.hero > :not(.hero-art) { position: relative; z-index: 1; max-width: min(100%, 62ch); }
+.hero-art { position: absolute; right: clamp(24px, 6vw, 110px); top: 50%; height: min(76%, 210px); aspect-ratio: 1.15; transform: translateY(-50%); pointer-events: none; z-index: 0; }
+.hero-art i { position: absolute; width: 62%; aspect-ratio: .78; border-radius: 22px; border: 1px solid rgba(255, 255, 255, .32); background: linear-gradient(145deg, rgba(255, 255, 255, .34), rgba(255, 255, 255, .06) 55%, rgba(255, 255, 255, .14)); box-shadow: inset 1.5px 1.5px 0 rgba(255, 255, 255, .55), inset -1px -1px 0 rgba(255, 255, 255, .12), 0 24px 50px -18px rgba(0, 0, 0, .55); -webkit-backdrop-filter: blur(10px) saturate(170%); backdrop-filter: blur(10px) saturate(170%); }
+.hero-art i:nth-child(1) { left: 2%; top: 14%; transform: rotate(-12deg); animation: heroFloat 9s ease-in-out infinite; }
+.hero-art i:nth-child(2) { left: 22%; top: 6%; transform: rotate(4deg); animation: heroFloat 11s -3s ease-in-out infinite; }
+.hero-art i:nth-child(3) { left: 38%; top: 20%; transform: rotate(16deg); animation: heroFloat 10s -6s ease-in-out infinite; }
+.hero-art i::after { content: ''; position: absolute; left: 16%; right: 16%; top: 22%; height: 34%; border-radius: 8px; background: repeating-linear-gradient(180deg, rgba(255, 255, 255, .55) 0 4px, transparent 4px 13px); opacity: .55; }
+.hero-art b { position: absolute; right: 4%; bottom: 8%; width: 34%; aspect-ratio: 1; border-radius: 50%; background: radial-gradient(circle at 32% 28%, rgba(255, 255, 255, .85), rgba(255, 255, 255, .12) 42%, var(--gold-bright, #d1b46a) 100%); box-shadow: inset -6px -8px 16px rgba(0, 0, 0, .25), 0 18px 34px -10px rgba(0, 0, 0, .5); opacity: .9; animation: heroFloat 8s -2s ease-in-out infinite; }
+@keyframes heroFloat { 0%, 100% { translate: 0 0; } 50% { translate: 0 -10px; } }
+@media (max-width: 900px) { .hero-art { display: none; } .hero > :not(.hero-art) { max-width: none; } }
+html[data-motion="off"] .hero-art *, html.lite .hero-art * { animation: none !important; }
+html.lite .hero-art i { -webkit-backdrop-filter: none; backdrop-filter: none; }
+@media (prefers-reduced-motion: reduce) { .hero-art * { animation: none !important; } }
+
+/* ---------- halaman fitur: kiri (pilih file) | kanan (pengaturan) ---------- */
+@media (min-width: 1040px) {
+  .view-tool { display: grid; grid-template-columns: minmax(0, 5fr) minmax(0, 6fr); gap: var(--gap); align-items: start; }
+  .view-tool > * { grid-column: 1 / -1; margin-bottom: 0; }
+  .view-tool > .hero + .panel:has(+ .panel) { grid-column: 1; position: sticky; top: calc(var(--header-h) + 22px); max-height: calc(100vh - var(--header-h) - 44px); overflow: auto; overscroll-behavior: contain; }
+  .view-tool > .hero + .panel + .panel { grid-column: 2; }
+  .view-tool:has(#pipe) { grid-template-columns: minmax(0, 1fr); }
+  .view-tool:has(#pipe) > .panel { grid-column: 1 / -1 !important; position: static !important; max-height: none !important; overflow: visible !important; }
+}
+
+/* ---------- halaman lain: sisi-ke-sisi ---------- */
+@media (min-width: 1040px) {
+  .view[data-route="about"] { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--gap); align-items: start; }
+  .view[data-route="about"] > * { grid-column: 1 / -1; margin-bottom: 0; }
+  .view[data-route="about"] > section.panel { grid-column: auto; height: 100%; }
+  .view[data-route="help"] { display: grid; grid-template-columns: minmax(0, 5fr) minmax(0, 7fr); gap: var(--gap); align-items: start; }
+  .view[data-route="help"] > * { grid-column: 1 / -1; margin-bottom: 0; }
+  .view[data-route="help"] > section.panel:not(.faq) { grid-column: 1; position: sticky; top: calc(var(--header-h) + 22px); }
+  .view[data-route="help"] > section.panel.faq { grid-column: 2; }
+  .view[data-route="settings"] .set-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+@media (min-width: 1500px) { .view[data-route="settings"] .set-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
+
+/* ---------- kartu fitur & berkas mengisi lebar ---------- */
+.grid-2 { grid-template-columns: repeat(auto-fill, minmax(min(100%, 280px), 1fr)); }
+.cat-cols { column-gap: clamp(18px, 2vw, 32px); }
+
+/* ---------- responsif ekstra ---------- */
+@media (max-width: 1039px) { .view-tool > .panel { position: static !important; max-height: none !important; overflow: visible !important; } }
+@media (max-width: 560px) {
+  .content { padding-inline: 12px; }
+  .hero { padding: 20px 16px 22px; border-radius: 22px; }
+  .hero h1 { font-size: 1.55rem; }
+  .row { flex-wrap: wrap; }
+  .btn { min-height: 44px; }
+  .step-head { margin-bottom: 4px; }
+}
+@media (max-width: 380px) { .hero h1 { font-size: 1.35rem; } .topbar-in { padding-inline: 10px; } }
+@media (min-width: 2200px) { html { font-size: 17px; } }
+
+/* ---------- kaca lebih nyata: ketebalan, bias cahaya, tepi pelangi ---------- */
+html[data-style="glass"] .card,
+html[data-style="glass"] .feat-card,
+html[data-style="glass"] .dropzone,
+html[data-style="glass"] .notice {
+  -webkit-backdrop-filter: blur(var(--gl-blur)) saturate(200%) brightness(1.06) contrast(1.02);
+  backdrop-filter: blur(var(--gl-blur)) saturate(200%) brightness(1.06) contrast(1.02);
+  box-shadow:
+    inset 0 1.5px 0 rgba(255, 255, 255, .6),                 /* bibir atas terkena cahaya */
+    inset 1.5px 0 0 rgba(255, 255, 255, .28),
+    inset -1px -1px 0 var(--gl-edge-b),
+    inset 0 -14px 26px -14px rgba(0, 0, 0, .28),             /* ketebalan: bagian bawah lebih gelap */
+    inset 0 0 38px rgba(255, 255, 255, .07),
+    0 1px 0 rgba(255, 255, 255, .08),
+    0 22px 48px -18px rgba(0, 0, 0, .55),
+    0 4px 12px -4px rgba(0, 0, 0, .3);
+}
+/* cahaya menembus kaca (kaustik) di bawah panel */
+html[data-style="glass"] .card.panel::after, html[data-style="glass"] .card.hero::before { pointer-events: none; }
+html[data-style="glass"] .card.panel { position: relative; }
+html[data-style="glass"] .card.panel::before { background: linear-gradient(118deg, var(--gl-sheen) 0%, rgba(255, 255, 255, .06) 22%, transparent 40%, transparent 70%, rgba(255, 255, 255, .12) 100%), radial-gradient(60% 40% at 50% 112%, color-mix(in srgb, var(--gold, #d1b46a) 26%, transparent), transparent 70%); }
+html[data-style="glass"] .input, html[data-style="glass"] .search-box, html[data-style="glass"] .seg {
+  background: linear-gradient(180deg, rgba(0, 0, 0, .14), rgba(255, 255, 255, .06));
+  box-shadow: inset 0 2px 5px rgba(0, 0, 0, .28), inset 0 -1px 0 rgba(255, 255, 255, .18);
+  -webkit-backdrop-filter: blur(10px) saturate(160%); backdrop-filter: blur(10px) saturate(160%);
+}
+html[data-style="glass"] .fl-detail, html[data-style="glass"] .fl-pv, html[data-style="glass"] .pv, html[data-style="glass"] .fl-menu {
+  background: linear-gradient(135deg, var(--gl-fill-hi), var(--gl-fill));
+  -webkit-backdrop-filter: blur(calc(var(--gl-blur) * .8)) saturate(180%); backdrop-filter: blur(calc(var(--gl-blur) * .8)) saturate(180%);
+  box-shadow: inset 0 1.5px 0 rgba(255, 255, 255, .5), inset 0 -10px 20px -12px rgba(0, 0, 0, .3), 0 14px 30px -14px rgba(0, 0, 0, .5);
+}
+/* refraksi lensa pada bilah atas (Chromium; browser lain mengabaikan) */
+@supports (backdrop-filter: url(#lg-refract)) {
+  html[data-style="glass"][data-q="high"] .topbar-in, html[data-style="glass"][data-q="ultra"] .topbar-in {
+    -webkit-backdrop-filter: url(#lg-refract) blur(calc(var(--gl-blur) * .6)) saturate(200%); backdrop-filter: url(#lg-refract) blur(calc(var(--gl-blur) * .6)) saturate(200%);
+  }
+}
+html.lite .card, html.lite .feat-card { -webkit-backdrop-filter: none !important; backdrop-filter: none !important; }

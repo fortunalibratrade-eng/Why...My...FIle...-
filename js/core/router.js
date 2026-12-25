@@ -39,7 +39,9 @@ export function start({ root, onRoute, onLoaded }) {
       const host = document.createElement('div');
       host.className = 'view' + (/^\/tools\/[^/]+/.test(path) ? ' view-tool' : '');
       root.appendChild(host);
+      host.dataset.route = path.split('/')[1] || 'home';
       cleanup = (await mod.mount(host, { path, navigate })) || null;
+      for (const h of host.querySelectorAll('.hero')) if (!h.querySelector('.hero-art')) h.insertAdjacentHTML('beforeend', '<div class="hero-art" aria-hidden="true"><i></i><i></i><i></i><b></b></div>');
     } catch (e) {
       console.error(e);
       if (my !== seq) return;
