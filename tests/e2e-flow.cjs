@@ -4,6 +4,7 @@ const U='http://localhost:8765/';const fs=require('fs');let pass=0,fail=0;const 
 const ctx=await b.newContext({viewport:{width:1280,height:900},acceptDownloads:true});await ctx.route('**/assets/video/**',r=>r.fulfill({status:404,body:''}));
 await ctx.addInitScript(()=>{try{localStorage.setItem('myfile.settings',JSON.stringify({intro:'off'}));sessionStorage.setItem('myfile.unlock','ca0d17e169d8065950db7e9b106f60ae53ef5844450e2f35d6f2b333568edda5')}catch{}});
 const p=await ctx.newPage();p.on('console',m=>m.type()==='error'&&!/status of 404/.test(m.text())&&errs.push(m.text()));p.on('pageerror',e=>errs.push('PE '+e.message));
+if(process.env.THROTTLE){const c=await ctx.newCDPSession(p);await c.send('Emulation.setCPUThrottlingRate',{rate:+process.env.THROTTLE})}
 await p.goto(U+'#/import');await p.waitForSelector('#boot',{state:'detached'});
 const [fc]=await Promise.all([p.waitForEvent('filechooser'),p.click('.dropzone')]);await fc.setFiles([__dirname+'/samples/a.pdf',__dirname+'/samples/b.pdf',__dirname+'/samples/proposal.docx','/tmp/rusak.pdf']);await p.waitForTimeout(1000);
 await p.goto(U+'#/tools/pipeline');await p.waitForSelector('#pipe');await p.waitForTimeout(500);
@@ -23,19 +24,27 @@ await p.screenshot({path:'/tmp/flow_idle.png'});
 await p.evaluate(()=>{window.__log=[];const mo=new MutationObserver(ms=>{for(const m of ms){const t=m.target;if(m.attributeName==='data-s')window.__log.push(`${t.dataset.n}:${t.dataset.s}`);if(m.attributeName==='class'&&t.classList.contains('fl-arrow')&&t.classList.contains('on'))window.__log.push(`arrow${t.dataset.a}`)}});mo.observe(document.querySelector('#pipe'),{attributes:true,subtree:true,attributeFilter:['data-s','class'],childList:false})});
 await p.locator('input[type=checkbox][data-pick], .kfile input[type=checkbox]').first().waitFor({timeout:3000}).catch(()=>{});
 const sel=p.locator('[data-all="1"]');if(await sel.count())await sel.first().click().catch(()=>{});
-await p.click('#kRun');await p.click('[data-r="1"]');
-await p.waitForTimeout(1500);await p.screenshot({path:'/tmp/flow_mid.png'});ok(await p.locator('#flPvBody .fl-row').count()>=1,'pratinjau saat Cek file menampilkan laporan per file');ok(await p.locator('#kPv').count()===0,'kotak pratinjau bawaan dimatikan (hanya satu pratinjau, sinkron)');ok(await p.locator('.fl-fill .fl-w').count()>=3,'air: 3 lapis gelombang');
+// atur nama hasil lewat kotak SELESAI
+await p.click('.fl-node[data-n="fin"]');ok(await p.locator('#flOpt').isVisible(),'klik SELESAI membuka pengaturan nama file hasil');
+await p.click('[data-om="custom"]');await p.fill('[data-o="nama"]','Laporan');await p.fill('[data-o="akhiran"]','_final');await p.check('[data-o="tanggal"]');
+ok(/^Laporan_final_\d{4}-\d{2}-\d{2}\.pdf$/.test(await p.locator('#flEx').innerText()),'contoh nama langsung diperbarui');
+await p.click('.fl-node[data-n="fin"]');
+const T0=Date.now();await p.click('#kRun');await p.click('[data-r="1"]');
+await p.waitForSelector('#flPvBody .fl-row',{timeout:8000});ok(true,'laporan Cek file muncul saat berjalan');
+const lv=[];for(let k=0;k<8;k++){lv.push(await p.evaluate(()=>[...document.querySelectorAll('.fl-node:is([data-s="run"],[data-s="warn"]) .fl-fill')].map(f=>+(1-new DOMMatrix(getComputedStyle(f).transform).m42/f.offsetHeight).toFixed(2))));await p.waitForTimeout(350)}console.log('level air',JSON.stringify(lv));
+await p.screenshot({path:'/tmp/flow_mid.png'});ok(await p.locator('#kPv').count()===0,'kotak pratinjau bawaan dimatikan (hanya satu pratinjau, sinkron)');ok(await p.locator('.fl-fill .fl-w').count()>=3,'air: 3 lapis gelombang');
 await p.waitForSelector('[data-dl="0"]',{timeout:20000}).catch(async()=>{await p.screenshot({path:'/tmp/flow_fail.png'});console.log('ERR:',await p.locator('#kErr').innerText(),'|',await p.locator('#flStatus').innerText(),'|',await p.locator('#kSum').innerText())});
-const log=await p.evaluate(()=>window.__log);console.log(log.join(' '));
+const log=await p.evaluate(()=>window.__log);console.log('total ms',Date.now()-T0);console.log(log.join(' '));
 ok(log.includes('0:run')&&log.includes('0:warn')&&log.indexOf('0:warn')<log.indexOf('0:done'),'Cek file: berjalan → kuning (file rusak) → hijau');
 ok(log.indexOf('0:done')<log.indexOf('arrow0')&&log.indexOf('arrow0')<log.indexOf('1:run'),'panah muncul setelah langkah 1 selesai, sebelum langkah 2');
 ok(['0','1','2','3','fin'].every(k=>log.includes(k+':done')),'semua kotak + SELESAI berakhir hijau');
 ok((await p.locator('.fl-node[data-s="done"]').count())===5,'5 kotak berstatus selesai');
+const hasil=await p.locator('[data-dl="0"]').first().evaluate(e=>e.closest('li,tr,div')?.innerText||'');ok(/Laporan_final_\d{4}-\d{2}-\d{2}\.pdf/.test(await p.locator('body').innerText()),'nama file hasil memakai pengaturan: Laporan_final_<tanggal>.pdf');
 const st=await p.locator('#flStatus').innerText();ok(/selesai/i.test(st),'status akhir: '+st);
 const caps=await p.locator('.fl-cap').allInnerTexts();ok(caps[0].includes('dilewati'),'info proses di bawah kotak: '+caps.join(' | '));
 await p.screenshot({path:'/tmp/flow_done.png'});
 await p.click('.fl-node[data-n="0"]');await p.waitForTimeout(300);ok(await p.locator('#flPvBody .fl-row.bad').count()===1&&(await p.locator('#flPvBody').innerText()).includes('rusak.pdf'),'klik kotak 1: laporan Cek file menandai rusak.pdf');
-await p.click('.fl-node[data-n="1"]');await p.waitForSelector('#flPvBody .pv-side img',{timeout:20000});ok(await p.locator('#flPvBody .pv-side img').count()===2,'klik kotak 2: pratinjau Sebelum/Sesudah hasil convert PDF');
+await p.click('.fl-node[data-n="1"]');await p.waitForSelector('#flPvBody .pv-side img',{timeout:60000});ok(await p.locator('#flPvBody .pv-side img').count()===2,'klik kotak 2: pratinjau Sebelum/Sesudah hasil convert PDF');
 await p.click('.fl-node[data-n="2"]');await p.waitForTimeout(2500);ok((await p.locator('#flPvBody').innerText()).includes('digabung'),'klik kotak 3: pratinjau hasil gabungan');
 await p.screenshot({path:'/tmp/flow_pv.png'});
 // gagal: langkah butuh PDF tanpa topdf

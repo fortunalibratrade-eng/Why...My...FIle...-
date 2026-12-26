@@ -814,7 +814,7 @@ input[type="range"].cc-range { flex: 1 1 160px; max-width: 280px; accent-color: 
 .fl-node { --wc: #5fd39a; --wd: #1f8f5b; transition: --wc .6s, --wd .6s, border-color .3s, box-shadow .3s, transform .25s var(--ease-out, ease); }
 .fl-node[data-s="warn"] { --wc: #f6d35e; --wd: #c28f14; }
 .fl-node[data-s="err"] { --wc: #f08f8a; --wd: #a93b36; }
-.fl-fill { position: absolute; left: 0; right: 0; bottom: 0; z-index: 1; height: calc(var(--p, 0) * 100%); background: linear-gradient(180deg, var(--wc) 0%, var(--wd) 100%); transition: height 1.1s cubic-bezier(.22, 1, .36, 1); pointer-events: none; }
+.fl-fill { position: absolute; inset: 0; z-index: 1; background: linear-gradient(180deg, var(--wc) 0%, var(--wd) 100%); transform: translate3d(0, calc((1 - var(--p, 0)) * 100%), 0); transition: transform var(--dur, .8s) var(--ease, cubic-bezier(.22, 1, .36, 1)); will-change: transform; backface-visibility: hidden; pointer-events: none; }
 .fl-w { position: absolute; left: 0; top: -11px; width: 200%; height: 12px; fill: var(--wc); animation: fl-wave 2.6s linear infinite; will-change: transform; }
 .fl-w.w2 { top: -12px; opacity: .6; animation: fl-wave 4.1s linear infinite reverse; fill: var(--wc); }
 .fl-w.w3 { top: -8px; opacity: .35; animation-duration: 3.3s; fill: #fff; }
@@ -827,7 +827,7 @@ input[type="range"].cc-range { flex: 1 1 160px; max-width: 280px; accent-color: 
 .fl-node[data-s="done"] { border-color: var(--fl-ok); }
 .fl-node[data-s="warn"] { border-color: var(--fl-warn); animation: fl-shake .5s; }
 .fl-node[data-s="err"] { border-color: var(--fl-err); }
-.fl-node[data-s="err"] .fl-fill { height: 100%; }
+.fl-node[data-s="err"] .fl-fill { transform: none; }
 .fl-node[data-s="run"], .fl-node[data-s="warn"] { box-shadow: 0 0 0 1px color-mix(in srgb, var(--wc) 40%, transparent), 0 6px 22px -6px color-mix(in srgb, var(--wc) 60%, transparent); }
 .fl-node::after { content: ''; position: absolute; inset: 0; z-index: 3; border-radius: inherit; pointer-events: none; background: linear-gradient(155deg, rgba(255, 255, 255, .20) 0%, rgba(255, 255, 255, 0) 38%), radial-gradient(120% 60% at 50% 120%, rgba(255, 255, 255, .07), transparent 60%); box-shadow: inset 0 1px 0 rgba(255, 255, 255, .28), inset 0 -8px 14px -10px rgba(0, 0, 0, .35); }
 .fl-node[data-s="run"] .fl-lab, .fl-node[data-s="done"] .fl-lab, .fl-node[data-s="warn"] .fl-lab, .fl-node[data-s="err"] .fl-lab { color: #fff; text-shadow: 0 1px 3px rgba(0, 0, 0, .55); }
@@ -857,3 +857,10 @@ html.lite .fl-b, html.lite .fl-w.w2, html.lite .fl-w.w3 { display: none; }
 .fl-node.pin { outline: 2px solid color-mix(in srgb, var(--wc) 60%, transparent); outline-offset: 2px; }
 
 .fl-bubs { position: absolute; inset: 0; overflow: hidden; }
+
+.fl-node.fl-end { cursor: pointer; }
+.fl-opt { display: grid; gap: 10px; margin-top: 8px; }
+.fl-opt .fl-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(160px, 1fr)); gap: 10px; }
+.fl-opt label { display: flex; flex-direction: column; gap: 4px; font-size: .78rem; color: var(--text-2); }
+.fl-opt label.inl { flex-direction: row; align-items: center; gap: 8px; cursor: pointer; }
+.fl-ex { font-family: var(--font-mono); font-size: .8rem; color: var(--gold-bright); word-break: break-all; }

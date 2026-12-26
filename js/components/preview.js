@@ -19,13 +19,13 @@ export function makeSide() {
   let session = null, url = '', n = 1, total = 1, seq = 0;
   const free = async () => { if (url) URL.revokeObjectURL(url); url = ''; const s = session; session = null; try { await s?.destroy(); } catch { /* abaikan */ } };
   return {
-    async load(host, { name, size, data, mime, meta }) {
+    async load(host, { name, size, data, mime, meta, plain }) {
       await free();
       n = 1; total = 1;
       let kind = fileKind(name, mime);
       host.innerHTML = '';
       let approx = '';
-      if (kind !== 'pdf' && kind !== 'img') {
+      if (!plain && kind !== 'pdf' && kind !== 'img') {
         // Word/Excel/PowerPoint/teks/CSV/HTML: gambarkan lewat mesin konversi agar terlihat seperti dokumennya
         try {
           const { keBerkasPdf } = await import('../core/convert.js');

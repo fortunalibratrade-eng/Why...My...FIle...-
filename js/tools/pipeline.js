@@ -59,9 +59,33 @@ export function mountPipeline(root) {
   let steps = [], sel = -1, running = false, menuOpen = false;
   let snap = [], liveI = -1, pinI = -1, ranState = false, pvMode = '', pvSeq = 0, pvBusy = false, pvPending = null;
   const sideIn = makeSide(), sideOut = makeSide();
+  let pvLast = 0, pvTimer = 0, creepT = 0;
+  const outCfg = { mode: 'auto', nama: '', awalan: '', akhiran: '', tanggal: false };
+  const raf2 = () => new Promise((r) => { const t = setTimeout(r, 90); requestAnimationFrame(() => requestAnimationFrame(() => { clearTimeout(t); r(); })); });
+  const tglIni = () => new Date().toISOString().slice(0, 10);
+  const bersih = (t) => String(t || '').replace(/[\\/:*?"<>|\u0000-\u001f]/g, '').replace(/\s+/g, ' ').trim().slice(0, 100);
+  /** Nama hasil akhir sesuai pilihan di kotak SELESAI. */
+  function namai(docs, asli) {
+    const used = new Set(); const a = new Set(asli.map((x) => x.toLowerCase()));
+    return docs.map((d, i) => {
+      const { stem, ext } = splitExt(d.name); let base;
+      if (outCfg.mode === 'custom') {
+        const n = bersih(outCfg.nama);
+        base = n ? (docs.length > 1 ? `${n}_${i + 1}` : n) : stem;
+        base = bersih(outCfg.awalan) + base + bersih(outCfg.akhiran) + (outCfg.tanggal ? '_' + tglIni() : '');
+      } else base = a.has(d.name.toLowerCase()) ? stem + '_hasil' : stem;
+      const nama = namaUnik((base || 'hasil') + ext, used); used.add(nama.toLowerCase());
+      return { ...d, name: nama };
+    });
+  }
+  const contohNama = () => {
+    if (outCfg.mode !== 'custom') return 'otomatis: nama dari alur (gabungan.pdf, atau nama file + “_hasil” bila tidak berubah)';
+    const n = bersih(outCfg.nama) || 'nama-file-asli';
+    return bersih(outCfg.awalan) + n + bersih(outCfg.akhiran) + (outCfg.tanggal ? '_' + tglIni() : '') + '.pdf';
+  };
   const clone = (id) => ({ id, p: { ...STEPS[id].def } });
   const host = () => root.querySelector('#pipe');
-  const resetSt = () => { snap = []; liveI = -1; pinI = -1; ranState = false; pvMode = ''; pvSeq++; pvPending = null; };
+  const resetSt = () => { clearTimeout(pvTimer); clearTimeout(creepT); snap = []; liveI = -1; pinI = -1; ranState = false; pvMode = ''; pvSeq++; pvPending = null; };
   const ARROW = '<svg class="fl-arrow-svg" viewBox="0 0 60 20" aria-hidden="true"><path class="fl-line" d="M2 10H52"/><path class="fl-head" d="M44 3l9 7-9 7"/></svg>';
 
   const nodeHtml = (i) => {
@@ -72,19 +96,28 @@ export function mountPipeline(root) {
   function draw() {
     const h = host(); if (!h) return;
     resetSt();
-    const cur = steps[sel];
+    const cur = sel === 'fin' ? null : steps[sel];
     setHtml(h, html`
       <div class="row" style="gap:8px;align-items:center;flex-wrap:wrap"><span class="hint">Contoh cepat:</span>${PRESETS.map(([n], i) => html`<button class="btn btn-ghost btn-sm" type="button" data-preset="${i}">${n}</button>`)}${steps.length ? html`<button class="btn btn-ghost btn-sm" type="button" data-clear="1">Kosongkan</button>` : ''}</div>
       <div class="flow mt" id="flow" role="group" aria-label="Alur kerja">
         ${steps.map((_, i) => nodeHtml(i))}
-        ${steps.length ? html`<div class="fl-cell"><span class="fl-node fl-end" data-n="fin" data-s="idle" style="--p:0"><span class="fl-fill"><svg class="fl-w w2" viewBox="0 0 240 12" preserveAspectRatio="none" aria-hidden="true"><path d="M0 8Q15 2 30 8T60 8T90 8T120 8T150 8T180 8T210 8T240 8V12H0Z"/></svg><svg class="fl-w w3" viewBox="0 0 240 12" preserveAspectRatio="none" aria-hidden="true"><path d="M0 9Q6 6 12 9T24 9T36 9T48 9T60 9T72 9T84 9T96 9T108 9T120 9T132 9T144 9T156 9T168 9T180 9T192 9T204 9T216 9T228 9T240 9V12H0Z"/></svg><svg class="fl-w" viewBox="0 0 240 12" preserveAspectRatio="none" aria-hidden="true"><path d="M0 9Q10 4 20 9T40 9T60 9T80 9T100 9T120 9T140 9T160 9T180 9T200 9T220 9T240 9V12H0Z"/></svg><span class="fl-bubs"><i class="fl-b b1"></i><i class="fl-b b2"></i><i class="fl-b b3"></i><i class="fl-b b4"></i><i class="fl-b b5"></i></span></span><span class="fl-lab">SELESAI</span></span><span class="fl-cap" data-c="fin" aria-hidden="true"></span></div>` : ''}
+        ${steps.length ? html`<div class="fl-cell"><button type="button" class="fl-node fl-end ${sel === 'fin' ? 'sel' : ''}" data-n="fin" data-s="idle" style="--p:0" aria-label="Selesai. Klik untuk mengatur nama file hasil."><span class="fl-fill"><svg class="fl-w w2" viewBox="0 0 240 12" preserveAspectRatio="none" aria-hidden="true"><path d="M0 8Q15 2 30 8T60 8T90 8T120 8T150 8T180 8T210 8T240 8V12H0Z"/></svg><svg class="fl-w w3" viewBox="0 0 240 12" preserveAspectRatio="none" aria-hidden="true"><path d="M0 9Q6 6 12 9T24 9T36 9T48 9T60 9T72 9T84 9T96 9T108 9T120 9T132 9T144 9T156 9T168 9T180 9T192 9T204 9T216 9T228 9T240 9V12H0Z"/></svg><svg class="fl-w" viewBox="0 0 240 12" preserveAspectRatio="none" aria-hidden="true"><path d="M0 9Q10 4 20 9T40 9T60 9T80 9T100 9T120 9T140 9T160 9T180 9T200 9T220 9T240 9V12H0Z"/></svg><span class="fl-bubs"><i class="fl-b b1"></i><i class="fl-b b2"></i><i class="fl-b b3"></i><i class="fl-b b4"></i><i class="fl-b b5"></i></span></span><span class="fl-lab">SELESAI</button></span><span class="fl-cap" data-c="fin" aria-hidden="true"></span></div>` : ''}
         <div class="fl-addwrap"><button type="button" class="fl-add" id="flAdd" aria-haspopup="true" aria-expanded="${menuOpen}" aria-label="Tambah langkah">+</button>
           <div class="fl-menu" id="flMenu" role="menu" ${menuOpen ? '' : 'hidden'}>${Object.entries(STEPS).map(([k, v]) => html`<button type="button" role="menuitem" data-add="${k}"><b>${v.label}</b><span class="hint">${v.info}</span></button>`)}</div></div>
       </div>
       ${steps.length ? '' : html`<p class="hint fl-empty">Alur masih kosong. Tekan <b>＋</b> untuk menambah langkah apa saja, dalam urutan yang Anda mau, atau pilih contoh cepat.</p>`}
+      ${sel === 'fin' ? html`<div class="fl-detail" id="flDetail"><div class="fl-dhead"><b>Selesai — nama file hasil</b></div>
+        <span class="hint">Atur nama file yang akan diunduh/disimpan. Berlaku untuk semua hasil alur ini.</span>
+        <div class="fl-opt" id="flOpt">
+          <div class="seg" role="group" aria-label="Mode nama"><button type="button" aria-pressed="${outCfg.mode === 'auto'}" data-om="auto">Otomatis</button><button type="button" aria-pressed="${outCfg.mode === 'custom'}" data-om="custom">Nama sendiri</button></div>
+          ${outCfg.mode === 'custom' ? html`<div class="fl-grid"><label>Nama dasar<input class="input" data-o="nama" value="${outCfg.nama}" placeholder="kosong = pakai nama dari alur" maxlength="100"></label><label>Awalan<input class="input" data-o="awalan" value="${outCfg.awalan}" maxlength="40" placeholder="mis. 2026_"></label><label>Akhiran<input class="input" data-o="akhiran" value="${outCfg.akhiran}" maxlength="40" placeholder="mis. _final"></label></div>
+          <label class="inl"><input type="checkbox" data-o="tanggal" ${outCfg.tanggal ? 'checked' : ''}> Tambahkan tanggal hari ini</label>
+          <span class="hint">Bila hasil lebih dari satu file, diberi nomor: nama_1, nama_2, …</span>` : ''}
+          <div>Contoh: <span class="fl-ex" id="flEx">${contohNama()}</span></div>
+        </div></div>` : ''}
       ${cur ? html`<div class="fl-detail" id="flDetail"><div class="fl-dhead"><b>${sel + 1}. ${STEPS[cur.id].label}</b>
           <span class="mini-btns"><button type="button" data-mv="${sel}" data-d="-1" aria-label="Geser ke kiri" ${sel === 0 ? 'disabled' : ''}>${ico('up', { size: 14 })}</button><button type="button" data-mv="${sel}" data-d="1" aria-label="Geser ke kanan" ${sel === steps.length - 1 ? 'disabled' : ''}>${ico('down', { size: 14 })}</button><button type="button" data-rm="${sel}" aria-label="Hapus langkah">${ico('trash', { size: 14 })}</button></span></div>
-          <span class="hint">${STEPS[cur.id].info}</span>${STEPS[cur.id].field ? html`<div class="pipe-field" data-i="${sel}">${raw(STEPS[cur.id].field(cur.p))}</div>` : ''}</div>` : (steps.length ? html`<p class="hint fl-empty">Klik sebuah kotak untuk mengatur, menggeser, atau menghapusnya.</p>` : '')}
+          <span class="hint">${STEPS[cur.id].info}</span>${STEPS[cur.id].field ? html`<div class="pipe-field" data-i="${sel}">${raw(STEPS[cur.id].field(cur.p))}</div>` : ''}</div>` : (steps.length && sel !== 'fin' ? html`<p class="hint fl-empty">Klik sebuah kotak untuk mengatur, menggeser, atau menghapusnya.</p>` : '')}
       <div class="fl-status" id="flStatus" role="status" aria-live="polite"></div>
       <div class="fl-pv" id="flPv"><div class="fl-pv-head"><h3>Pratinjau langkah</h3><span class="hint" id="flPvSub"></span><button class="btn btn-ghost btn-sm" type="button" data-edit hidden>Edit alur</button></div><div class="fl-pv-body" id="flPvBody"></div></div>`);
     pvIdle();
@@ -121,7 +154,7 @@ export function mountPipeline(root) {
       }
       pvSub(`Langkah ${i + 1} · ${STEPS[opsRun?.[i]?.id || steps[i]?.id]?.label || ''}`);
       const ld = (x) => ({ name: x.name, size: x.data.byteLength, data: x.data.slice(), mime: x.mime || '', meta: x.meta });
-      await Promise.all([sideIn.load(b.querySelector('[data-i]'), ld(s.before)), sideOut.load(b.querySelector('[data-o]'), ld(s.after))]);
+      await Promise.all([sideIn.load(b.querySelector('[data-i]'), { ...ld(s.before), plain: s.plain }), sideOut.load(b.querySelector('[data-o]'), ld(s.after))]);
       if (my === pvSeq) { const n = b.querySelector('[data-n]'); if (n) n.textContent = s.note || ''; }
     } catch { if (pvMode === 'cmp') { const n = b.querySelector('[data-n]'); if (n) n.textContent = 'Pratinjau halaman tidak bisa ditampilkan untuk berkas ini.'; } }
     pvBusy = false;
@@ -129,6 +162,15 @@ export function mountPipeline(root) {
   }
   /** Simpan hasil langkah; tampilkan bila langkah itu yang sedang diikuti. */
   function pvPut(i, snapItem) {
+    if (snapItem.t === 'cmp') {
+      const besar = (x) => (x.data?.byteLength || 0) > 3e6;
+      snapItem.plain = !snapItem.final && (besar(snapItem.before) || !isPdf(snapItem.before.name)) || (snapItem.final && besar(snapItem.before));
+      if (!snapItem.final) { // jangan membanjiri halaman dengan render saat proses berjalan
+        const dt = Date.now() - pvLast;
+        if (dt < 1600) { snap[i] = snapItem; clearTimeout(pvTimer); pvTimer = setTimeout(() => { if (pinI >= 0 ? pinI === i : liveI === i) { pvLast = Date.now(); pvShow(i); } }, 1600 - dt); return; }
+        pvLast = Date.now();
+      }
+    }
     snap[i] = snapItem;
     if (pinI >= 0 ? pinI === i : liveI === i) pvShow(i);
   }
@@ -143,21 +185,39 @@ export function mountPipeline(root) {
   const $c = (k) => host()?.querySelector(`.fl-cap[data-c="${k}"]`);
   const $a = (i) => host()?.querySelector(`.fl-arrow[data-a="${i}"]`);
   const status = (t, cls = '') => { const e = host()?.querySelector('#flStatus'); if (e) { e.textContent = t; e.className = 'fl-status ' + cls; } };
-  const setNode = (k, s, p, cap) => {
+  const setNode = (k, s, p, cap, dur) => {
     const n = $n(k); if (!n) return;
-    n.dataset.s = s; if (p != null) n.style.setProperty('--p', p);
+    n.dataset.s = s;
+    if (p != null) { n.style.setProperty('--dur', (dur ?? 0.8) + 's'); n.style.removeProperty('--ease'); n.style.setProperty('--p', p); }
     if (cap != null) { const c = $c(k); if (c) { c.textContent = cap; c.title = cap; } }
   };
+  const visP = (n) => { try { const f = n.querySelector('.fl-fill'); const m = new DOMMatrix(getComputedStyle(f).transform); return 1 - m.m42 / (f.offsetHeight || 1); } catch { return 0; } };
+  /** Air merayap pelan menuju ~92% memakai transisi CSS (jalan di compositor, tetap mulus walau proses berat memblokir halaman). */
+  const creep = (i) => { const n = $n(i); if (!n || n.dataset.s === 'done') return; n.style.setProperty('--dur', '40s'); n.style.setProperty('--ease', 'cubic-bezier(.05,.55,.35,1)'); n.style.setProperty('--p', 0.92); };
   const gerak = () => !gerakMati();
   const ui = {
-    start: (i) => { setNode(i, 'run', 0.04, 'Mulai…'); $n(i)?.scrollIntoView?.({ block: 'nearest', inline: 'center', behavior: gerak() ? 'smooth' : 'auto' }); },
-    prog: (i, p, msg) => setNode(i, 'run', Math.max(0.04, Math.min(0.97, p)), msg),
+    start: async (i) => {
+      setNode(i, 'run', 0.06, 'Mulai…', 0.5);
+      $n(i)?.scrollIntoView?.({ block: 'nearest', inline: 'center', behavior: gerak() ? 'smooth' : 'auto' });
+      await raf2(); creep(i);
+    },
+    prog: (i, p, msg) => {
+      const n = $n(i); if (!n) return;
+      if (msg) { const c = $c(i); if (c) { c.textContent = msg; c.title = msg; } }
+      const target = Math.min(0.94, p * 0.94);
+      if (target > visP(n) + 0.04) { // kemajuan nyata melampaui perkiraan: naikkan, lalu lanjut merayap
+        n.style.setProperty('--dur', '.6s'); n.style.removeProperty('--ease'); n.style.setProperty('--p', target);
+        clearTimeout(creepT); creepT = setTimeout(() => creep(i), 650);
+      }
+    },
     warn: async (i, msg) => { const n = $n(i); if (!n) return; n.dataset.s = 'warn'; const c = $c(i); if (c) { c.textContent = '⚠ ' + msg; c.title = msg; } status(`Langkah ${i + 1}: ${msg}`, 'warn'); if (gerak()) await tidur(900); n.dataset.s = 'run'; },
     done: async (i, cap, last) => {
-      setNode(i, 'done', 1, cap);
-      if (gerak()) await tidur(560);
+      clearTimeout(creepT);
+      setNode(i, 'done', 1, cap, 0.8);
+      await raf2();
+      if (gerak()) await tidur(880);
       const a = $a(i); if (a) a.classList.add('on');
-      if (gerak() && !last) await tidur(420);
+      if (gerak() && !last) await tidur(460);
     },
     err: (i, msg) => { setNode(i, 'err', null, '✕ ' + msg); status(msg, 'err'); },
   };
@@ -188,21 +248,26 @@ export function mountPipeline(root) {
         if (menuOpen && !t.closest('.fl-addwrap')) { menuOpen = false; r.querySelector('#flMenu').hidden = true; r.querySelector('#flAdd').setAttribute('aria-expanded', 'false'); }
         const pre = t.closest('[data-preset]'); if (pre) { steps = PRESETS[+pre.dataset.preset][1].map(([id]) => clone(id)); sel = -1; draw(); return; }
         if (t.closest('[data-clear]')) { steps = []; sel = -1; draw(); return; }
-        const nd = t.closest('.fl-node[data-n]'); if (nd && nd.dataset.n !== 'fin') { sel = sel === +nd.dataset.n ? -1 : +nd.dataset.n; draw(); return; }
+        const om = t.closest('[data-om]'); if (om) { outCfg.mode = om.dataset.om; draw(); return; }
+        const nd = t.closest('.fl-node[data-n]'); if (nd && nd.dataset.n === 'fin') { sel = sel === 'fin' ? -1 : 'fin'; draw(); return; }
+        if (nd && nd.dataset.n !== 'fin') { sel = sel === +nd.dataset.n ? -1 : +nd.dataset.n; draw(); return; }
         const rm = t.closest('[data-rm]'); if (rm) { steps.splice(+rm.dataset.rm, 1); sel = Math.min(sel, steps.length - 1); draw(); return; }
         const mv = t.closest('[data-mv]');
         if (mv) { const i = +mv.dataset.mv, j = i + +mv.dataset.d; if (steps[j]) { [steps[i], steps[j]] = [steps[j], steps[i]]; sel = j; draw(); } }
       });
       r.addEventListener('keydown', (e) => { if (e.key === 'Escape' && menuOpen) { menuOpen = false; r.querySelector('#flMenu').hidden = true; r.querySelector('#flAdd').setAttribute('aria-expanded', 'false'); r.querySelector('#flAdd').focus(); } });
       r.addEventListener('change', (e) => {
+        const o = e.target.closest('#flOpt input[type=checkbox][data-o]'); if (o) { outCfg.tanggal = o.checked; const ex = r.querySelector('#flEx'); if (ex) ex.textContent = contohNama(); return; }
         const f = e.target.closest('.pipe-field [data-k]'); if (!f) return;
         steps[+f.closest('.pipe-field').dataset.i].p[f.dataset.k] = f.value;
       });
       r.addEventListener('input', (e) => {
+        const o = e.target.closest('#flOpt [data-o]');
+        if (o) { outCfg[o.dataset.o] = o.type === 'checkbox' ? o.checked : o.value; const ex = r.querySelector('#flEx'); if (ex) ex.textContent = contohNama(); const c = r.querySelector('.fl-cap[data-c="fin"]'); if (c) c.textContent = outCfg.mode === 'custom' ? 'nama: ' + (bersih(outCfg.nama) || 'sendiri') : 'nama: otomatis'; return; }
         const f = e.target.closest('.pipe-field input[data-k]'); if (f) steps[+f.closest('.pipe-field').dataset.i].p[f.dataset.k] = f.value;
       });
     },
-    read: () => ({ steps: steps.map((s) => ({ id: s.id, p: { ...s.p } })) }),
+    read: () => ({ steps: steps.map((s) => ({ id: s.id, p: { ...s.p } })), out: { ...outCfg } }),
     validate: (o, sel2) => {
       if (!o.steps.length) throw new P.PdfError('Alur masih kosong. Tekan ＋ untuk menambah langkah.');
       let semuaPdf = sel2.every((f) => isPdf(f.name));
@@ -228,13 +293,13 @@ export function mountPipeline(root) {
           const cek = () => { if (signal.aborted) throw new P.PdfError('Dibatalkan.'); };
           const prog = (k, n, msg) => { const f = n ? k / n : 0; onProgress((si + f) / total, `Langkah ${si + 1}/${total} · ${lab}`); ui.prog(si, f, msg || `${Math.round(f * 100)}%`); if (msg) status(`Langkah ${si + 1}/${total} · ${lab} — ${msg}`); };
           liveI = si; pinI = -1; host()?.querySelectorAll('.fl-node.pin').forEach((x) => x.classList.remove('pin')); snap[si] = { t: 'work', msg: 'memulai…' }; pvWork(si, 'memulai…');
-          ui.start(si); status(`Langkah ${si + 1}/${total} · ${lab} — memulai…`);
+          await ui.start(si); status(`Langkah ${si + 1}/${total} · ${lab} — memulai…`);
           let cap = ''; const warns = [];
-          if (gerak()) await tidur(220);
+          await tidur(0);
           if (s.id === 'cek') {
             const ok = [], bad = [], rows = [];
             for (let i = 0; i < docs.length; i++) {
-              cek(); prog(i, docs.length, `memeriksa ${docs[i].name} (${i + 1}/${docs.length})`);
+              cek(); await tidur(0); prog(i, docs.length, `memeriksa ${docs[i].name} (${i + 1}/${docs.length})`);
               const m = await cekBerkas(docs[i]); if (m) bad.push(`${docs[i].name}: ${m}`); else ok.push(docs[i]);
               rows.push({ k: m ? 'bad' : 'ok', nama: docs[i].name, st: m || formatBytes(docs[i].data.byteLength) });
               pvPut(si, { t: 'rep', rows: [...rows], chips: [{ t: `${i + 1}/${docs.length} diperiksa` }, { t: `${ok.length} baik` }, ...(bad.length ? [{ t: `${bad.length} bermasalah`, k: 'miss' }] : [])] });
@@ -258,7 +323,7 @@ export function mountPipeline(root) {
           } else if (s.id === 'topdf') {
             const out = []; const used = new Set(docs.filter((d) => isPdf(d.name)).map((d) => d.name.toLowerCase())); let n = 0;
             for (let i = 0; i < docs.length; i++) {
-              cek(); const d = docs[i]; prog(i, docs.length, `${isPdf(d.name) ? 'melewati' : 'mengubah'} ${d.name} (${i + 1}/${docs.length})`);
+              cek(); await tidur(0); const d = docs[i]; prog(i, docs.length, `${isPdf(d.name) ? 'melewati' : 'mengubah'} ${d.name} (${i + 1}/${docs.length})`);
               if (isPdf(d.name)) { out.push(d); continue; }
               let r; try { r = await keBerkasPdf(new File([d.data], d.name, { type: d.mime }), { signal }); } catch (e) { if (e instanceof O.OfficeError) throw new P.PdfError(e.message); throw e; }
               if (r.diganti) warns.push(`${r.diganti} karakter di ${d.name} diganti “?”`);
@@ -277,7 +342,7 @@ export function mountPipeline(root) {
           } else {
             const out = []; let hemat = 0, tdk = 0;
             for (let i = 0; i < docs.length; i++) {
-              cek(); const d = docs[i]; let data = d.data; prog(i, docs.length, `${lab}: ${d.name} (${i + 1}/${docs.length})`);
+              cek(); await tidur(0); const d = docs[i]; let data = d.data; prog(i, docs.length, `${lab}: ${d.name} (${i + 1}/${docs.length})`);
               if (s.id === 'compress') {
                 const b = s.p.level === 'struktur' ? await P.kompresStruktur(d.data, d.name) : await kompresGambar(d.data.buffer.slice(d.data.byteOffset, d.data.byteOffset + d.data.byteLength), d.name, PRESET_KOMPRES[s.p.level], { signal });
                 if (b.byteLength < d.data.byteLength) { notes.push(`Kompres ${d.name}: ${formatBytes(d.data.byteLength)} → ${formatBytes(b.byteLength)}.`); hemat += d.data.byteLength - b.byteLength; data = b; }
@@ -292,10 +357,13 @@ export function mountPipeline(root) {
             docs = out; cap = s.id === 'compress' ? (hemat ? `hemat ${formatBytes(hemat)}` : 'sudah optimal') : `${docs.length} file`;
           }
           if (warns.length) await ui.warn(si, warns[0] + (warns.length > 1 ? ` (+${warns.length - 1})` : ''));
+          if (snap[si]?.t === 'cmp') pvPut(si, { ...snap[si], final: true });
           await ui.done(si, cap, false);
           status(`Langkah ${si + 1}/${total} · ${lab} selesai — ${cap}`);
         }
-        setNode('fin', 'done', 1, `${docs.length} file hasil`); ranState = true; host()?.querySelector('[data-edit]')?.removeAttribute('hidden');
+        const asliNama = items.map((f) => f.name);
+        docs = namai(docs, asliNama);
+        setNode('fin', 'done', 1, `${docs.length} file: ${docs[0].name}${docs.length > 1 ? ' …' : ''}`); ranState = true; host()?.querySelector('[data-edit]')?.removeAttribute('hidden');
         status(`Semua ${total} langkah selesai — ${docs.length} file hasil.`, 'ok');
         return docs.map((d, i) => ({ name: d.name, bytes: d.data, mime: isPdf(d.name) ? 'application/pdf' : d.mime || undefined, meta: i === 0 ? notes.join(' ').slice(0, 600) : undefined }));
       } catch (e) {
