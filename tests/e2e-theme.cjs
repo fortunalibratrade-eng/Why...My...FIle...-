@@ -1,4 +1,4 @@
-// Uji: animasi ganti tema (gelembung), warna aksen kustom, nuansa latar, volume suara klik.
+// Uji: animasi ganti tema (tirai cahaya), warna aksen kustom, nuansa latar, volume suara klik.
 const {chromium}=require('/opt/npm-tools/node_modules/playwright');const U='http://localhost:8765/';
 const _l=chromium.launch.bind(chromium);chromium.launch=async(o)=>{const b=await _l(o);const nc=b.newContext.bind(b);b.newContext=async(...a)=>{const c=await nc(...a);await c.route('**/assets/video/**',r=>r.fulfill({status:404,body:''}));return c};return b};
 let pass=0,fail=0;const ok=(c,m)=>{c?pass++:fail++;console.log(c?'ok  ':'FAIL',m)};
@@ -7,18 +7,17 @@ await ctx.addInitScript(()=>{window.__osc=0;const A=window.AudioContext;window.A
 const p=await ctx.newPage();p.on('pageerror',e=>errs.push(e.message));await p.goto(U);await p.waitForSelector('#boot',{state:'detached',timeout:30000});await p.waitForTimeout(600);
 const th=()=>p.evaluate(()=>document.documentElement.dataset.theme);
 ok(await th()==='dark','mulai dari tema gelap');
-await p.click('#themeToggle');await p.waitForTimeout(250);
-ok(await p.evaluate(()=>!!document.querySelector('canvas[aria-hidden="true"]')),'gelembung muncul saat tombol tema diklik');
-ok(await th()==='dark','tema belum berganti saat gelembung baru keluar (berganti di tengah efek)');
-await p.waitForTimeout(900);ok(await th()==='light','tema terang terpasang di tengah efek');
-ok(await p.evaluate(()=>document.documentElement.classList.contains('theme-fx')),'transisi warna perlahan aktif');
-await p.waitForTimeout(3200);ok(await p.evaluate(()=>!document.querySelector('canvas[aria-hidden="true"]')&&!document.documentElement.classList.contains('theme-fx')),'efek bersih setelah selesai');
+await p.click('#themeToggle');await p.waitForTimeout(300);
+ok(await p.evaluate(()=>!!document.querySelector('.theme-wave')),'gelombang cahaya muncul saat tombol tema diklik');
+ok(await p.evaluate(()=>document.documentElement.classList.contains('theme-vt')||document.documentElement.classList.contains('theme-fx')),'transisi tema aktif');
+await p.waitForTimeout(500);ok(await th()==='light','tema terang terpasang');
+await p.waitForTimeout(3200);ok(await p.evaluate(()=>!document.querySelector('.theme-wave')&&!document.documentElement.classList.contains('theme-fx')&&!document.documentElement.classList.contains('theme-vt')),'efek bersih setelah selesai');
 await p.click('#themeToggle');await p.waitForTimeout(1500);ok(await th()==='dark','kembali ke gelap (arah sebaliknya)');await p.waitForTimeout(2800);
 // klik ganda cepat tidak merusak
-await p.click('#themeToggle');await p.click('#themeToggle',{force:true}).catch(()=>{});await p.waitForTimeout(3500);ok(['dark','light'].includes(await th())&&await p.evaluate(()=>!document.querySelector('canvas[aria-hidden="true"]')),'klik beruntun aman');
+await p.click('#themeToggle');await p.click('#themeToggle',{force:true}).catch(()=>{});await p.waitForTimeout(3500);ok(['dark','light'].includes(await th())&&await p.evaluate(()=>!document.querySelector('.theme-wave')),'klik beruntun aman');
 // gerak dimatikan → langsung
 await p.evaluate(()=>{const s=JSON.parse(localStorage.getItem('myfile.settings')||'{}');s.motion='off';localStorage.setItem('myfile.settings',JSON.stringify(s))});await p.reload();await p.waitForSelector('#boot',{state:'detached',timeout:30000});
-const before=await th();await p.click('#themeToggle');await p.waitForTimeout(150);ok(await th()!==before&&await p.evaluate(()=>!document.querySelector('canvas[aria-hidden="true"]')),'animasi "Mati": tema langsung berganti tanpa efek');
+const before=await th();await p.click('#themeToggle');await p.waitForTimeout(150);ok(await th()!==before&&await p.evaluate(()=>!document.querySelector('.theme-wave')),'animasi "Mati": tema langsung berganti tanpa efek');
 await p.evaluate(()=>{const s=JSON.parse(localStorage.getItem('myfile.settings'));s.motion='full';s.theme='dark';localStorage.setItem('myfile.settings',JSON.stringify(s))});await p.reload();await p.waitForSelector('#boot',{state:'detached',timeout:30000});
 // warna kustom
 await p.evaluate(()=>{location.hash='#/settings'});await p.waitForSelector('#ccAcc',{state:'attached'});
