@@ -90,7 +90,7 @@ export function mountPipeline(root) {
 
   const nodeHtml = (i) => {
     const stp = STEPS[steps[i].id];
-    return html`<div class="fl-cell"><button type="button" class="fl-node ${i === sel ? 'sel' : ''}" data-n="${i}" data-s="idle" style="--p:0" aria-label="Langkah ${i + 1}: ${stp.label}. Klik untuk mengatur."><span class="fl-fill"><svg class="fl-w w2" viewBox="0 0 240 12" preserveAspectRatio="none" aria-hidden="true"><path d="M0 8Q15 2 30 8T60 8T90 8T120 8T150 8T180 8T210 8T240 8V12H0Z"/></svg><svg class="fl-w w3" viewBox="0 0 240 12" preserveAspectRatio="none" aria-hidden="true"><path d="M0 9Q6 6 12 9T24 9T36 9T48 9T60 9T72 9T84 9T96 9T108 9T120 9T132 9T144 9T156 9T168 9T180 9T192 9T204 9T216 9T228 9T240 9V12H0Z"/></svg><svg class="fl-w" viewBox="0 0 240 12" preserveAspectRatio="none" aria-hidden="true"><path d="M0 9Q10 4 20 9T40 9T60 9T80 9T100 9T120 9T140 9T160 9T180 9T200 9T220 9T240 9V12H0Z"/></svg><span class="fl-bubs"><i class="fl-b b1"></i><i class="fl-b b2"></i><i class="fl-b b3"></i><i class="fl-b b4"></i><i class="fl-b b5"></i></span></span><span class="fl-lab">${stp.short}</span></button><span class="fl-cap" data-c="${i}" aria-hidden="true"></span></div><span class="fl-arrow" data-a="${i}">${raw(ARROW)}</span>`;
+    return html`<div class="fl-cell"><button type="button" class="fl-node ${i === sel ? 'sel' : ''}" data-n="${i}" data-s="idle" style="--p:0" aria-label="Langkah ${i + 1}: ${stp.label}. Klik untuk mengatur."><span class="fl-fill"><svg class="fl-w w2" viewBox="0 0 240 12" preserveAspectRatio="none" aria-hidden="true"><path d="M0 8Q15 2 30 8T60 8T90 8T120 8T150 8T180 8T210 8T240 8V12H0Z"/></svg><svg class="fl-w w3" viewBox="0 0 240 12" preserveAspectRatio="none" aria-hidden="true"><path d="M0 9Q6 6 12 9T24 9T36 9T48 9T60 9T72 9T84 9T96 9T108 9T120 9T132 9T144 9T156 9T168 9T180 9T192 9T204 9T216 9T228 9T240 9V12H0Z"/></svg><svg class="fl-w" viewBox="0 0 240 12" preserveAspectRatio="none" aria-hidden="true"><path d="M0 9Q10 4 20 9T40 9T60 9T80 9T100 9T120 9T140 9T160 9T180 9T200 9T220 9T240 9V12H0Z"/></svg><span class="fl-bubs"><i class="fl-b b1"></i><i class="fl-b b2"></i><i class="fl-b b3"></i><i class="fl-b b4"></i><i class="fl-b b5"></i><i class="fl-b b6"></i><i class="fl-b b7"></i><i class="fl-b b8"></i></span></span><span class="fl-lab">${stp.short}</span></button><span class="fl-cap" data-c="${i}" aria-hidden="true"></span></div><span class="fl-arrow" data-a="${i}">${raw(ARROW)}</span>`;
   };
 
   function draw() {
@@ -101,7 +101,7 @@ export function mountPipeline(root) {
       <div class="row" style="gap:8px;align-items:center;flex-wrap:wrap"><span class="hint">Contoh cepat:</span>${PRESETS.map(([n], i) => html`<button class="btn btn-ghost btn-sm" type="button" data-preset="${i}">${n}</button>`)}${steps.length ? html`<button class="btn btn-ghost btn-sm" type="button" data-clear="1">Kosongkan</button>` : ''}</div>
       <div class="flow mt" id="flow" role="group" aria-label="Alur kerja">
         ${steps.map((_, i) => nodeHtml(i))}
-        ${steps.length ? html`<div class="fl-cell"><button type="button" class="fl-node fl-end ${sel === 'fin' ? 'sel' : ''}" data-n="fin" data-s="idle" style="--p:0" aria-label="Selesai. Klik untuk mengatur nama file hasil."><span class="fl-fill"><svg class="fl-w w2" viewBox="0 0 240 12" preserveAspectRatio="none" aria-hidden="true"><path d="M0 8Q15 2 30 8T60 8T90 8T120 8T150 8T180 8T210 8T240 8V12H0Z"/></svg><svg class="fl-w w3" viewBox="0 0 240 12" preserveAspectRatio="none" aria-hidden="true"><path d="M0 9Q6 6 12 9T24 9T36 9T48 9T60 9T72 9T84 9T96 9T108 9T120 9T132 9T144 9T156 9T168 9T180 9T192 9T204 9T216 9T228 9T240 9V12H0Z"/></svg><svg class="fl-w" viewBox="0 0 240 12" preserveAspectRatio="none" aria-hidden="true"><path d="M0 9Q10 4 20 9T40 9T60 9T80 9T100 9T120 9T140 9T160 9T180 9T200 9T220 9T240 9V12H0Z"/></svg><span class="fl-bubs"><i class="fl-b b1"></i><i class="fl-b b2"></i><i class="fl-b b3"></i><i class="fl-b b4"></i><i class="fl-b b5"></i></span></span><span class="fl-lab">SELESAI</button></span><span class="fl-cap" data-c="fin" aria-hidden="true"></span></div>` : ''}
+        ${steps.length ? html`<div class="fl-cell"><button type="button" class="fl-node fl-end ${sel === 'fin' ? 'sel' : ''}" data-n="fin" data-s="idle" style="--p:0" aria-label="Selesai. Klik untuk mengatur nama file hasil."><span class="fl-fill"><svg class="fl-w w2" viewBox="0 0 240 12" preserveAspectRatio="none" aria-hidden="true"><path d="M0 8Q15 2 30 8T60 8T90 8T120 8T150 8T180 8T210 8T240 8V12H0Z"/></svg><svg class="fl-w w3" viewBox="0 0 240 12" preserveAspectRatio="none" aria-hidden="true"><path d="M0 9Q6 6 12 9T24 9T36 9T48 9T60 9T72 9T84 9T96 9T108 9T120 9T132 9T144 9T156 9T168 9T180 9T192 9T204 9T216 9T228 9T240 9V12H0Z"/></svg><svg class="fl-w" viewBox="0 0 240 12" preserveAspectRatio="none" aria-hidden="true"><path d="M0 9Q10 4 20 9T40 9T60 9T80 9T100 9T120 9T140 9T160 9T180 9T200 9T220 9T240 9V12H0Z"/></svg><span class="fl-bubs"><i class="fl-b b1"></i><i class="fl-b b2"></i><i class="fl-b b3"></i><i class="fl-b b4"></i><i class="fl-b b5"></i><i class="fl-b b6"></i><i class="fl-b b7"></i><i class="fl-b b8"></i></span></span><span class="fl-lab">SELESAI</button></span><span class="fl-cap" data-c="fin" aria-hidden="true"></span></div>` : ''}
         <div class="fl-addwrap"><button type="button" class="fl-add" id="flAdd" aria-haspopup="true" aria-expanded="${menuOpen}" aria-label="Tambah langkah">+</button>
           <div class="fl-menu" id="flMenu" role="menu" ${menuOpen ? '' : 'hidden'}>${Object.entries(STEPS).map(([k, v]) => html`<button type="button" role="menuitem" data-add="${k}"><b>${v.label}</b><span class="hint">${v.info}</span></button>`)}</div></div>
       </div>
@@ -193,11 +193,11 @@ export function mountPipeline(root) {
   };
   const visP = (n) => { try { const f = n.querySelector('.fl-fill'); const m = new DOMMatrix(getComputedStyle(f).transform); return 1 - m.m42 / (f.offsetHeight || 1); } catch { return 0; } };
   /** Air merayap pelan menuju ~92% memakai transisi CSS (jalan di compositor, tetap mulus walau proses berat memblokir halaman). */
-  const creep = (i) => { const n = $n(i); if (!n || n.dataset.s === 'done') return; n.style.setProperty('--dur', '40s'); n.style.setProperty('--ease', 'cubic-bezier(.05,.55,.35,1)'); n.style.setProperty('--p', 0.92); };
+  const creep = (i) => { const n = $n(i); if (!n || n.dataset.s === 'done') return; n.style.setProperty('--dur', '16s'); n.style.setProperty('--ease', 'cubic-bezier(.1,.72,.25,1)'); n.style.setProperty('--p', 0.92); };
   const gerak = () => !gerakMati();
   const ui = {
     start: async (i) => {
-      setNode(i, 'run', 0.06, 'Mulai…', 0.5);
+      setNode(i, 'run', 0.2, 'Mulai…', 0.55);
       $n(i)?.scrollIntoView?.({ block: 'nearest', inline: 'center', behavior: gerak() ? 'smooth' : 'auto' });
       await raf2(); creep(i);
     },
@@ -206,14 +206,14 @@ export function mountPipeline(root) {
       if (msg) { const c = $c(i); if (c) { c.textContent = msg; c.title = msg; } }
       const target = Math.min(0.94, p * 0.94);
       if (target > visP(n) + 0.04) { // kemajuan nyata melampaui perkiraan: naikkan, lalu lanjut merayap
-        n.style.setProperty('--dur', '.6s'); n.style.removeProperty('--ease'); n.style.setProperty('--p', target);
+        n.style.setProperty('--dur', '.7s'); n.style.removeProperty('--ease'); n.style.setProperty('--p', target);
         clearTimeout(creepT); creepT = setTimeout(() => creep(i), 650);
       }
     },
     warn: async (i, msg) => { const n = $n(i); if (!n) return; n.dataset.s = 'warn'; const c = $c(i); if (c) { c.textContent = '⚠ ' + msg; c.title = msg; } status(`Langkah ${i + 1}: ${msg}`, 'warn'); if (gerak()) await tidur(900); n.dataset.s = 'run'; },
     done: async (i, cap, last) => {
       clearTimeout(creepT);
-      setNode(i, 'done', 1, cap, 0.8);
+      setNode(i, 'done', 1, cap, 0.9);
       await raf2();
       if (gerak()) await tidur(880);
       const a = $a(i); if (a) a.classList.add('on');
