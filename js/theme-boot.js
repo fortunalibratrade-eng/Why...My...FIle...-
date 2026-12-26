@@ -75,6 +75,11 @@
   }
   // Video diunduh PENUH ke memori (blob) selama loading → saat diputar tidak ada buffering/lag, juga di HP yang
   // mengabaikan preload. Progresnya ikut menggerakkan bilah loading (window.__vidFrac 0..1), lalu dekoder dipanaskan.
+  // jenis berkas dari tanda awal (mp4/mov: 'ftyp', webm: EBML) — bukan dipaksa 'video/mp4'
+  function jenis(b) {
+    try { if (b && b.length > 11) { if (b[4] === 0x66 && b[5] === 0x74 && b[6] === 0x79 && b[7] === 0x70) return 'video/mp4'; if (b[0] === 0x1a && b[1] === 0x45 && b[2] === 0xdf && b[3] === 0xa3) return 'video/webm'; } } catch (e9) { /* abaikan */ }
+    return 'video/mp4';
+  }
   function prepare() {
     vEl = document.getElementById('vidEl');
     if (!vEl || !d.classList.contains('intro-on')) { window.__vidState = 'none'; return; }
@@ -85,14 +90,14 @@
     (function tryNext(i) {
       if (i >= list.length) return fin('none');
       window.__vidSrc = list[i];
-      fetch(list[i], { cache: 'force-cache' }).then(function (r) {
+      fetch(list[i], { cache: 'no-cache' }).then(function (r) {
         if (!r.ok) throw new Error('http ' + r.status);
         var total = +r.headers.get('content-length') || 0, enc = r.headers.get('content-encoding');
         if (!r.body || !r.body.getReader) return r.blob();
         var rd = r.body.getReader(), parts = [], got = 0;
         return (function pump() {
           return rd.read().then(function (x) {
-            if (x.done) return new Blob(parts, { type: 'video/mp4' });
+            if (x.done) return new Blob(parts, { type: jenis(parts[0]) });
             parts.push(x.value); got += x.value.length;
             window.__vidFrac = total && !enc ? Math.min(0.97, got / total) : Math.min(0.97, 1 - Math.exp(-got / 6e6));
             tick(); return pump();
@@ -100,11 +105,15 @@
         })();
       }).then(function (blob) {
         if (!blob || blob.size < 1024) throw new Error('kosong');
+        window.__vidBytes = blob.size;
         return new Promise(function (ok, bad) {
-          vEl.addEventListener('canplaythrough', function () { ok(); }, { once: true });
-          vEl.addEventListener('error', function () { bad(new Error('decode')); }, { once: true });
-          vEl.src = URL.createObjectURL(blob.slice(0, blob.size, 'video/mp4')); vEl.load();
-          setTimeout(function () { if (vEl.readyState >= 3) ok(); }, 3000);
+          var sel = false, fin2 = function (f, v) { if (sel) return; sel = true; f(v); };
+          vEl.addEventListener('canplay', function () { fin2(ok); }, { once: true });
+          vEl.addEventListener('error', function () { fin2(bad, new Error('codec tidak didukung browser ini (pakai H.264 + AAC)')); }, { once: true });
+          if (vEl.src && vEl.src.indexOf('blob:') === 0) URL.revokeObjectURL(vEl.src);
+          vEl.src = URL.createObjectURL(blob); vEl.load();
+          // jaring pengaman: tidak pernah menggantung — bila dekoder tak kunjung siap, coba nama berikutnya
+          setTimeout(function () { if (vEl.readyState >= 2) fin2(ok); else fin2(bad, new Error('dekoder tidak siap (video terlalu berat/codec tidak cocok)')); }, 12000);
         });
       }).then(function () {
         // panaskan dekoder: putar senyap sesaat lalu kembali ke awal (gestur tidak dibutuhkan untuk video senyap)
@@ -112,7 +121,7 @@
         var done = function () { try { vEl.pause(); vEl.currentTime = 0; } catch (e6) { /* abaikan */ } vEl.muted = false; fin('ready'); };
         var pr = vEl.play();
         if (pr && pr.then) pr.then(function () { setTimeout(done, 250); }, done); else done();
-      }).catch(function () { tryNext(i + 1); });
+      }).catch(function (e7) { window.__vidErr = (window.__vidErr || '') + list[i] + ': ' + (e7 && e7.message || e7) + '\n'; try { console.warn('[MyFile] video ' + list[i] + ' dilewati — ' + (e7 && e7.message || e7)); } catch (e8) { /* abaikan */ } tryNext(i + 1); });
     })(0);
   }
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', prepare); else prepare();
