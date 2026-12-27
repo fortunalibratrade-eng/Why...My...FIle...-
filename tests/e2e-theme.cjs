@@ -1,6 +1,6 @@
 // Uji: animasi ganti tema (tirai cahaya), warna aksen kustom, nuansa latar, volume suara klik.
 const {chromium}=require('/opt/npm-tools/node_modules/playwright');const U='http://localhost:8765/';
-const _l=chromium.launch.bind(chromium);chromium.launch=async(o)=>{const b=await _l(o);const nc=b.newContext.bind(b);b.newContext=async(...a)=>{const c=await nc(...a);await c.route('**/assets/video/**',r=>r.fulfill({status:404,body:''}));return c};return b};
+const _l=chromium.launch.bind(chromium);chromium.launch=async(o)=>{const b=await _l(o);const nc=b.newContext.bind(b);b.newContext=async(...a)=>{const c=await nc(...a);await c.route('**/assets/intro/**',r=>r.fulfill({status:404,body:''}));return c};return b};
 let pass=0,fail=0;const ok=(c,m)=>{c?pass++:fail++;console.log(c?'ok  ':'FAIL',m)};
 (async()=>{const b=await chromium.launch({args:['--autoplay-policy=no-user-gesture-required']});const ctx=await b.newContext({viewport:{width:1280,height:720}});const errs=[];
 await ctx.addInitScript(()=>{window.__osc=0;const A=window.AudioContext;window.AudioContext=class extends A{createOscillator(){window.__osc++;return super.createOscillator()}}});

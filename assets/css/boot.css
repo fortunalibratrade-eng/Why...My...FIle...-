@@ -78,41 +78,23 @@ html[data-motion="off"] #boot *, html[data-motion="off"] #boot { animation-durat
 /* ===== Video pembuka (assets/video/16:9_al-haza.mp4) ===== */
 #vid { position: absolute; inset: 0; z-index: 4; display: none; background: #000; overflow: hidden; }
 html.vid-on #vid { display: block; }
-#vidEl { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; background: #000; opacity: 0; transform: scale(1.14); filter: blur(14px) brightness(2.2); }
-html.vid-on #vidEl { animation: vdOpen 2.4s .35s cubic-bezier(.2,.7,.2,1) forwards; }
-@keyframes vdOpen { 0% { opacity: 0; transform: scale(1.14); filter: blur(14px) brightness(2.2); } 25% { opacity: 1; } 55% { filter: blur(0) brightness(1.25); } 100% { opacity: 1; transform: scale(1); filter: none; } }
-.vd-vig { position: absolute; inset: 0; pointer-events: none; background: radial-gradient(ellipse at center, transparent 58%, rgba(0,0,0,.55) 100%); }
-.vd-flash { position: absolute; inset: 0; pointer-events: none; opacity: 0; background: radial-gradient(ellipse at 50% 50%, rgba(255,246,214,.9), rgba(255,246,214,.25) 40%, transparent 70%); }
-html.vid-on .vd-flash { animation: vdFlash 1.3s .2s ease-out forwards; }
-@keyframes vdFlash { 0% { opacity: 0; } 18% { opacity: 1; } 100% { opacity: 0; } }
-.vd-shock { position: absolute; left: 50%; top: 50%; width: 8vmin; height: 8vmin; margin: -4vmin 0 0 -4vmin; border-radius: 50%; border: 2px solid rgba(236,217,160,.9); box-shadow: 0 0 40px rgba(209,180,106,.7), inset 0 0 30px rgba(209,180,106,.4); opacity: 0; pointer-events: none; }
-html.vid-on .vd-shock { animation: vdShock 1.5s .1s cubic-bezier(.1,.6,.3,1) forwards; }
-html.vid-on .vd-shock.s2 { animation-delay: .3s; border-color: rgba(160,200,255,.7); }
-@keyframes vdShock { 0% { opacity: 1; transform: scale(.2); } 100% { opacity: 0; transform: scale(22); border-width: .5px; } }
-.vd-bars { position: absolute; inset: 0; pointer-events: none; }
-.vd-bars i { position: absolute; left: 0; right: 0; height: 50.5%; background: #000; }
-.vd-bars .t { top: 0; } .vd-bars .b { bottom: 0; }
-.vd-bars .ln { position: absolute; left: 0; right: 0; top: 50%; height: 2px; margin-top: -1px; transform: scaleX(0); background: linear-gradient(90deg, transparent, #D1B46A 20%, #fff 50%, #D1B46A 80%, transparent); box-shadow: 0 0 20px 3px rgba(236,217,160,.8); }
-html.vid-on .vd-bars .t { animation: barT 1.3s .35s cubic-bezier(.7,0,.2,1) forwards; }
-html.vid-on .vd-bars .b { animation: barB 1.3s .35s cubic-bezier(.7,0,.2,1) forwards; }
-html.vid-on .vd-bars .ln { animation: barLn 1.3s 0s ease forwards; }
-@keyframes barT { to { transform: translateY(-101%); } } @keyframes barB { to { transform: translateY(101%); } }
-@keyframes barLn { 0% { transform: scaleX(0); opacity: 1; } 28% { transform: scaleX(1); opacity: 1; } 55% { opacity: 1; } 100% { transform: scaleX(1); opacity: 0; } }
-/* penutup: iris menutup ke titik cahaya, lalu meledak lembut menjadi aplikasi */
-#vid { clip-path: circle(150% at 50% 50%); }
-html.vid-out #vid { animation: vdIris 1s cubic-bezier(.6,0,.3,1) forwards; }
-@keyframes vdIris { 0% { clip-path: circle(150% at 50% 50%); filter: brightness(1); } 70% { filter: brightness(1.5); } 100% { clip-path: circle(0% at 50% 50%); filter: brightness(2); } }
-.vd-dot { position: absolute; left: 50%; top: 50%; width: 14px; height: 14px; margin: -7px 0 0 -7px; border-radius: 50%; background: #fff; box-shadow: 0 0 30px 12px rgba(255,236,180,.9), 0 0 120px 40px rgba(209,180,106,.5); opacity: 0; transform: scale(0); pointer-events: none; z-index: 6; }
-html.vid-out .vd-dot { animation: vdDot 1.1s .55s ease-in forwards; }
-@keyframes vdDot { 0% { opacity: 0; transform: scale(0); } 35% { opacity: 1; transform: scale(1); } 100% { opacity: 0; transform: scale(40); } }
-html.vid-out #vid { clip-path: circle(0% at 50% 50%); }
-html.vid-out #vid .vd-dot { /* titik tetap tampil walau iris menutup */ }
+@font-face { font-family: AZ; src: url(../intro/az.ttf) format("truetype"); font-weight: 600; font-display: block; }
+.az-stage { position: absolute; inset: 0; }
+#azgl { width: 100%; height: 100%; display: block; background: #020203; }
+#azword { position: absolute; opacity: 0; overflow: visible; text-rendering: geometricPrecision; pointer-events: none; }
+#azword text { font-family: AZ, Montserrat, sans-serif; }
+html.vid-on #vid { animation: vdIn .9s ease both; }
+@keyframes vdIn { from { opacity: 0; } to { opacity: 1; } }
+/* penutup: adegan mendorong masuk + mekar cahaya hangat, memudar; aplikasi naik halus */
+html.vid-out #vid { animation: vdOut 1.15s cubic-bezier(.5,0,.3,1) forwards; }
+html.vid-out .az-stage { animation: vdPush 1.15s cubic-bezier(.5,0,.3,1) forwards; }
+@keyframes vdOut { 0% { opacity: 1; } 55% { opacity: 1; } 100% { opacity: 0; } }
+@keyframes vdPush { 0% { transform: scale(1); filter: none; } 100% { transform: scale(1.14); filter: brightness(1.4) blur(10px); } }
+html.vid-out.intro-done main#main { animation: appRise .9s cubic-bezier(.2,.8,.2,1) both; }
+@keyframes appRise { from { opacity: 0; transform: translateY(14px) scale(.992); } to { opacity: 1; transform: none; } }
 #boot.done { transform: scale(1.06); filter: blur(8px); transition: opacity .7s ease, transform .9s cubic-bezier(.3,0,.2,1), filter .7s ease, visibility .7s; }
 html.vid-on:not(.intro-done) .boot-in, html.vid-on:not(.intro-done) .boot-by { opacity: 0; pointer-events: none; }
 html[data-motion="off"] #vid *, html[data-motion="off"] #vid { animation-duration: .01s !important; animation-delay: 0s !important; }
-/* semua ukuran layar: video menutupi layar (cover); hanya layar super lebar (>2.2:1) memakai contain agar logo tidak terpotong */
-#vidEl { object-fit: cover; }
-@media (min-aspect-ratio: 22/10) { #vidEl { object-fit: contain; } }
 html.intro-done #vid { display: none; }
 
 /* ===== Tombol masuk (satu ketukan dibutuhkan browser agar video boleh layar penuh + bersuara) ===== */
@@ -125,7 +107,7 @@ html.intro-done #vid { display: none; }
 @keyframes goPulse { 50% { box-shadow: 0 0 46px rgba(209,180,106,.45), inset 0 0 22px rgba(209,180,106,.2); } }
 @keyframes goRing { 0% { opacity: .9; transform: scale(1); } 100% { opacity: 0; transform: scale(1.35, 1.9); } }
 body.has-vid-go .boot-steps { opacity: .5; }
-#vid, #vidEl { cursor: none; }
+#vid { cursor: none; }
 #vid:fullscreen { width: 100vw; height: 100vh; }
 .boot-in { grid-template-columns: minmax(0, 1fr); }
 .boot-steps { flex-wrap: wrap; width: 100%; max-width: 100%; row-gap: 5px; }

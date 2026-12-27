@@ -48,81 +48,37 @@
   } catch (e) { /* storage diblokir: pakai default */ }
   // Urutan: loading dulu → setelah 100% video pembuka (window.__reveal dipanggil dari main.js) → aplikasi.
   window.__introP = new Promise(function (res) { window.__introRes = res; });
-  var vEl = null, ended = false, outTimer = 0;
+  var ended = false, outTimer = 0;
   function endIntro() {
     if (d.classList.contains('intro-done')) return;
     clearTimeout(outTimer);
     d.classList.add('intro-done');
     try { sessionStorage.setItem('myfile.introSeen', '1'); } catch (e2) { /* abaikan */ }
-    try { if (vEl) { vEl.pause(); vEl.removeAttribute('src'); vEl.load(); } } catch (e3) { /* abaikan */ }
+    try { if (window.AlhazaIntro) window.AlhazaIntro.destroy(); } catch (e3) { /* abaikan */ }
     if (window.__fsLeave) window.__fsLeave();
     window.__introEnd = performance.now();
     window.__introRes();
   }
-  // penutup: iris menutup jadi titik cahaya yang meledak lembut, lalu aplikasi muncul
+  // penutup: video mendorong masuk + mekar cahaya, lalu aplikasi naik halus
   function outro(fast) {
     if (ended) return; ended = true;
     d.classList.add('vid-out');
     outTimer = setTimeout(endIntro, fast ? 700 : 1250);
   }
-  // Nama berkas dicoba berurutan (":" tidak boleh ada di nama berkas Windows, jadi ada alternatif). Layar tegak: 9:16 dulu.
-  function sources() {
-    var base = 'assets/video/', n = '_al-haza.mp4';
-    var mk = function (names) { return names.map(function (x) { return base + x + n; }); };
-    var wide = mk(['16-9', '16x9', '169', '16:9']), tall = mk(['9-16', '9x16', '916', '9:16']);
-    // layar tegak/hampir persegi (HP, tablet tegak) → versi 9:16 dulu; lanskap (laptop, TV, tablet datar) → 16:9 dulu
-    return innerWidth / innerHeight < 1.15 ? tall.concat(wide) : wide.concat(tall);
-  }
-  // Video diunduh PENUH ke memori (blob) selama loading → saat diputar tidak ada buffering/lag, juga di HP yang
-  // mengabaikan preload. Progresnya ikut menggerakkan bilah loading (window.__vidFrac 0..1), lalu dekoder dipanaskan.
-  // jenis berkas dari tanda awal (mp4/mov: 'ftyp', webm: EBML) — bukan dipaksa 'video/mp4'
-  function jenis(b) {
-    try { if (b && b.length > 11) { if (b[4] === 0x66 && b[5] === 0x74 && b[6] === 0x79 && b[7] === 0x70) return 'video/mp4'; if (b[0] === 0x1a && b[1] === 0x45 && b[2] === 0xdf && b[3] === 0xa3) return 'video/webm'; } } catch (e9) { /* abaikan */ }
-    return 'video/mp4';
-  }
+  // Intro AL-HAZA = animasi WebGL + suara sintetis (assets/intro/alhaza.js), bukan berkas video.
+  // Selama loading: shader dikompilasi, font dimuat, skor suara dirender → progres NYATA lewat window.__vidFrac (0..1).
   function prepare() {
-    vEl = document.getElementById('vidEl');
-    if (!vEl || !d.classList.contains('intro-on')) { window.__vidState = 'none'; return; }
+    if (!d.classList.contains('intro-on')) { window.__vidState = 'none'; return; }
     window.__vidFrac = 0; window.__vidState = 'loading';
     var tick = function () { if (window.__onVid) window.__onVid(); };
-    var fin = function (st) { window.__vidState = st; window.__vidFrac = 1; if (st !== 'ready') vEl.__fail = true; tick(); };
-    var list = sources();
-    (function tryNext(i) {
-      if (i >= list.length) return fin('none');
-      window.__vidSrc = list[i];
-      fetch(list[i], { cache: 'no-cache' }).then(function (r) {
-        if (!r.ok) throw new Error('http ' + r.status);
-        var total = +r.headers.get('content-length') || 0, enc = r.headers.get('content-encoding');
-        if (!r.body || !r.body.getReader) return r.blob();
-        var rd = r.body.getReader(), parts = [], got = 0;
-        return (function pump() {
-          return rd.read().then(function (x) {
-            if (x.done) return new Blob(parts, { type: jenis(parts[0]) });
-            parts.push(x.value); got += x.value.length;
-            window.__vidFrac = total && !enc ? Math.min(0.97, got / total) : Math.min(0.97, 1 - Math.exp(-got / 6e6));
-            tick(); return pump();
-          });
-        })();
-      }).then(function (blob) {
-        if (!blob || blob.size < 1024) throw new Error('kosong');
-        window.__vidBytes = blob.size;
-        return new Promise(function (ok, bad) {
-          var sel = false, fin2 = function (f, v) { if (sel) return; sel = true; f(v); };
-          vEl.addEventListener('canplay', function () { fin2(ok); }, { once: true });
-          vEl.addEventListener('error', function () { fin2(bad, new Error('codec tidak didukung browser ini (pakai H.264 + AAC)')); }, { once: true });
-          if (vEl.src && vEl.src.indexOf('blob:') === 0) URL.revokeObjectURL(vEl.src);
-          vEl.src = URL.createObjectURL(blob); vEl.load();
-          // jaring pengaman: tidak pernah menggantung — bila dekoder tak kunjung siap, coba nama berikutnya
-          setTimeout(function () { if (vEl.readyState >= 2) fin2(ok); else fin2(bad, new Error('dekoder tidak siap (video terlalu berat/codec tidak cocok)')); }, 12000);
-        });
-      }).then(function () {
-        // panaskan dekoder: putar senyap sesaat lalu kembali ke awal (gestur tidak dibutuhkan untuk video senyap)
-        vEl.muted = true;
-        var done = function () { try { vEl.pause(); vEl.currentTime = 0; } catch (e6) { /* abaikan */ } vEl.muted = false; fin('ready'); };
-        var pr = vEl.play();
-        if (pr && pr.then) pr.then(function () { setTimeout(done, 250); }, done); else done();
-      }).catch(function (e7) { window.__vidErr = (window.__vidErr || '') + list[i] + ': ' + (e7 && e7.message || e7) + '\n'; try { console.warn('[MyFile] video ' + list[i] + ' dilewati — ' + (e7 && e7.message || e7)); } catch (e8) { /* abaikan */ } tryNext(i + 1); });
-    })(0);
+    var fin = function (st) { window.__vidState = st; window.__vidFrac = 1; tick(); };
+    var sc = document.createElement('script');
+    sc.src = 'assets/intro/alhaza.js?v=1';
+    sc.onerror = function () { window.__vidErr = 'alhaza.js gagal dimuat'; fin('none'); };
+    sc.onload = function () {
+      window.AlhazaIntro.prepare(function (f) { window.__vidFrac = Math.min(0.97, f); tick(); }).then(function (ok) { fin(ok ? 'ready' : 'none'); }, function () { fin('none'); });
+    };
+    document.head.appendChild(sc);
   }
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', prepare); else prepare();
 
@@ -133,7 +89,7 @@
   // Apakah video ada & siap diputar? (menunggu maks 4 dtk). Dipakai main.js untuk memutuskan menampilkan tombol Masuk.
   window.__vidReady = function () {
     return new Promise(function (ok) {
-      if (!d.classList.contains('intro-on') || !vEl) return ok(false);
+      if (!d.classList.contains('intro-on')) return ok(false);
       var t0 = Date.now();
       (function chk() {
         if (window.__vidState === 'ready') return ok(true);
@@ -145,25 +101,13 @@
   // Dipanggil LANGSUNG dari ketukan tombol Masuk (syarat browser: layar penuh + suara butuh gestur pengguna).
   // Tidak ada tombol lewati, tombol suara, atau pintasan keyboard: video diputar bersuara sampai habis.
   window.__reveal = function () {
-    if (!d.classList.contains('intro-on') || !vEl || vEl.readyState < 2) { endIntro(); return window.__introP; }
+    if (!d.classList.contains('intro-on') || window.__vidState !== 'ready' || !window.AlhazaIntro) { endIntro(); return window.__introP; }
     var vid = document.getElementById('vid');
     fsEnter(vid);
-    vEl.muted = false; vEl.volume = 1; vEl.currentTime = 0;
+    try { window.AlhazaIntro.prime(); } catch (e0) { /* tanpa suara */ }
     d.classList.add('vid-on');
-    var p = vEl.play();
-    if (p && p.catch) p.catch(function () { vEl.muted = true; return vEl.play(); }).catch(function () { outro(true); });
-    vEl.addEventListener('ended', function () { outro(false); });
-    vEl.addEventListener('error', function () { outro(true); });
-    // jaring pengaman: video macet / sangat panjang
-    var dur = isFinite(vEl.duration) ? vEl.duration : 20;
-    setTimeout(function () { outro(false); }, Math.min(dur, 120) * 1000 + 4000);
-    var lastT = -1, stuck = 0;
-    var iv = setInterval(function () {
-      if (ended) return clearInterval(iv);
-      if (vEl.currentTime === lastT && !vEl.paused) { if (++stuck > 16) outro(true); } else stuck = 0;
-      if (vEl.paused && !vEl.ended) vEl.play().catch(function () {}); // tidak bisa dijeda
-      lastT = vEl.currentTime;
-    }, 500);
+    try { window.AlhazaIntro.start(function () { outro(false); }, function () { outro(true); }); } catch (e1) { outro(true); }
+    setTimeout(function () { outro(false); }, 24000); // jaring pengaman
     vid.addEventListener('contextmenu', function (e) { e.preventDefault(); });
     return window.__introP;
   };

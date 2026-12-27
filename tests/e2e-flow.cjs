@@ -1,7 +1,7 @@
 const {chromium}=require('/opt/npm-tools/node_modules/playwright');
 const U='http://localhost:8765/';const fs=require('fs');let pass=0,fail=0;const ok=(c,m)=>{c?pass++:fail++;console.log(c?'ok  ':'FAIL',m)};
 (async()=>{const b=await chromium.launch();const errs=[];
-const ctx=await b.newContext({viewport:{width:1280,height:900},acceptDownloads:true});await ctx.route('**/assets/video/**',r=>r.fulfill({status:404,body:''}));
+const ctx=await b.newContext({viewport:{width:1280,height:900},acceptDownloads:true});await ctx.route('**/assets/intro/**',r=>r.fulfill({status:404,body:''}));
 await ctx.addInitScript(()=>{try{localStorage.setItem('myfile.settings',JSON.stringify({intro:'off'}));sessionStorage.setItem('myfile.unlock','ca0d17e169d8065950db7e9b106f60ae53ef5844450e2f35d6f2b333568edda5')}catch{}});
 const p=await ctx.newPage();p.on('console',m=>m.type()==='error'&&!/status of 404/.test(m.text())&&errs.push(m.text()));p.on('pageerror',e=>errs.push('PE '+e.message));
 if(process.env.THROTTLE){const c=await ctx.newCDPSession(p);await c.send('Emulation.setCPUThrottlingRate',{rate:+process.env.THROTTLE})}

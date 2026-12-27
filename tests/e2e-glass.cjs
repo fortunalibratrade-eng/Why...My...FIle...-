@@ -1,6 +1,6 @@
 // Uji: gaya Glassmorphism 2.0 — foto latar per tema, acak, unggah foto sendiri, hemat daya, persist.
 const {chromium}=require('/opt/npm-tools/node_modules/playwright');const U='http://localhost:8765/';
-const _l=chromium.launch.bind(chromium);chromium.launch=async(o)=>{const b=await _l(o);const nc=b.newContext.bind(b);b.newContext=async(...a)=>{const c=await nc(...a);await c.route('**/assets/video/**',r=>r.fulfill({status:404}));return c};return b};
+const _l=chromium.launch.bind(chromium);chromium.launch=async(o)=>{const b=await _l(o);const nc=b.newContext.bind(b);b.newContext=async(...a)=>{const c=await nc(...a);await c.route('**/assets/intro/**',r=>r.fulfill({status:404}));return c};return b};
 let pass=0,fail=0;const ok=(c,m)=>{c?pass++:fail++;console.log(c?'ok  ':'FAIL',m)};
 const fs=require('fs'),zlib=require('zlib');
 (async()=>{const b=await chromium.launch();const ctx=await b.newContext({viewport:{width:1280,height:800}});const errs=[];

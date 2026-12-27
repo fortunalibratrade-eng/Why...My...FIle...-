@@ -41,7 +41,7 @@ const boot = {
     this.fill?.style.setProperty('--p', String(p / 100));
     if (this.pct) this.pct.textContent = Math.round(p) + '%';
     const vf = window.__vidFrac;
-    const ev = vf !== undefined && vf < 1 && this.real >= 100 ? [0, `Menyiapkan video pembuka… ${Math.round(vf * 100)}%`] : [...this.events].reverse().find(([x]) => x <= p + 0.01);
+    const ev = vf !== undefined && vf < 1 && this.real >= 100 ? [0, `Menyiapkan animasi pembuka… ${Math.round(vf * 100)}%`] : [...this.events].reverse().find(([x]) => x <= p + 0.01);
     if (ev && this.msg && !this.el?.classList.contains('failed')) this.msg.textContent = ev[1];
     this.el?.setAttribute('aria-valuenow', String(Math.round(p)));
     const on = p >= 100 ? STEPS.length : Math.min(STEPS.length, Math.floor(p / 16));

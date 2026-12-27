@@ -8,7 +8,7 @@ const only=process.argv[2]?process.argv[2].split(',').map(Number):null;
 for(const [w,h] of V){ if(only&&!only.includes(w))continue;
  const ctx=await b.newContext({viewport:{width:w,height:h},hasTouch:w<900,isMobile:w<900,deviceScaleFactor:w<900?2:1});
  await ctx.addInitScript((st)=>{localStorage.setItem('myfile.settings',JSON.stringify({style:st,theme:Math.random()<.5?'dark':'light'}))},process.env.CLASSIC?'classic':'glass'); // CLASSIC=1 untuk gaya Klasik
- await ctx.route('**/assets/video/**',r=>r.fulfill({status:404,body:''}));
+ await ctx.route('**/assets/intro/**',r=>r.fulfill({status:404,body:''}));
  const p=await ctx.newPage();const errs=[];p.on('pageerror',e=>errs.push(e.message));
  await p.goto('http://localhost:8765/#/import');await p.waitForSelector('#boot',{state:'detached',timeout:30000});
  const [fc]=await Promise.all([p.waitForEvent('filechooser'),p.click('.dropzone')]);await fc.setFiles([__dirname+'/samples/rich.pdf',__dirname+'/samples/slides.pptx']);await p.waitForTimeout(700);
