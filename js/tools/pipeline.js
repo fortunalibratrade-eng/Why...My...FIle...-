@@ -118,18 +118,17 @@ export function mountPipeline(root) {
       ${cur ? html`<div class="fl-detail" id="flDetail"><div class="fl-dhead"><b>${sel + 1}. ${STEPS[cur.id].label}</b>
           <span class="mini-btns"><button type="button" data-mv="${sel}" data-d="-1" aria-label="Geser ke kiri" ${sel === 0 ? 'disabled' : ''}>${ico('up', { size: 14 })}</button><button type="button" data-mv="${sel}" data-d="1" aria-label="Geser ke kanan" ${sel === steps.length - 1 ? 'disabled' : ''}>${ico('down', { size: 14 })}</button><button type="button" data-rm="${sel}" aria-label="Hapus langkah">${ico('trash', { size: 14 })}</button></span></div>
           <span class="hint">${STEPS[cur.id].info}</span>${STEPS[cur.id].field ? html`<div class="pipe-field" data-i="${sel}">${raw(STEPS[cur.id].field(cur.p))}</div>` : ''}</div>` : (steps.length && sel !== 'fin' ? html`<p class="hint fl-empty">Klik sebuah kotak untuk mengatur, menggeser, atau menghapusnya.</p>` : '')}
-      <div class="fl-status" id="flStatus" role="status" aria-live="polite"></div>
-      <div class="fl-pv" id="flPv"><div class="fl-pv-head"><h3>Pratinjau langkah</h3><span class="hint" id="flPvSub"></span><button class="btn btn-ghost btn-sm" type="button" data-edit hidden>Edit alur</button></div><div class="fl-pv-body" id="flPvBody"></div></div>`);
+      <div class="fl-status" id="flStatus" role="status" aria-live="polite"></div>`);
     pvIdle();
   }
 
   // ---- pratinjau yang selaras dengan proses
-  const pvBody = () => host()?.querySelector('#flPvBody');
-  const pvSub = (t) => { const e = host()?.querySelector('#flPvSub'); if (e) e.textContent = t || ''; };
+  const pvBody = () => root.querySelector('#flPvBody');
+  const pvSub = (t) => { const e = root.querySelector('#flPvSub'); if (e) e.textContent = t || ''; };
   function pvIdle() {
     const b = pvBody(); if (!b) return; pvMode = 'idle';
     pvSub('');
-    setHtml(b, steps.length ? html`<p class="hint">Tekan <b>Jalankan semua langkah</b>. Di sini tampil apa yang sedang dikerjakan: laporan untuk Cek file &amp; Rapikan nama, atau pratinjau Sebelum/Sesudah untuk langkah lain. Setelah selesai, klik kotak mana pun untuk melihat hasil langkahnya.</p>` : html`<p class="hint">Pratinjau akan muncul di sini saat alur dijalankan.</p>`);
+    setHtml(b, html`<div class="pv"><div class="pv-grid"><figure class="pv-side"><figcaption>Sebelum</figcaption><div class="pv-empty"><span class="hint">file asli</span></div></figure><figure class="pv-side pv-after"><figcaption>Sesudah</figcaption><div class="pv-empty"><span class="hint">hasil langkah</span></div></figure></div></div>${steps.length ? html`<p class="hint">Tekan <b>Jalankan semua langkah</b>. Di sini tampil apa yang sedang dikerjakan: laporan untuk Cek file &amp; Rapikan nama, atau pratinjau Sebelum/Sesudah untuk langkah lain. Setelah selesai, klik kotak mana pun untuk melihat hasil langkahnya.</p>` : html`<p class="hint">Pratinjau akan muncul di sini saat alur dijalankan.</p>`}`);
   }
   const ikon = { ok: '✓', warn: '⚠', bad: '✕' };
   function pvWork(i, msg) {
@@ -227,6 +226,7 @@ export function mountPipeline(root) {
     intro: 'Susun alur sendiri: mulai dari kosong, tekan ＋ untuk menambah langkah apa saja dalam urutan bebas (mis. Cek file → Ubah ke PDF → Gabung → Kompres), lalu jalankan. Tiap langkah terisi seperti air sampai 100% dan menampilkan infonya. File asli tidak diubah.',
     pickTitle: 'Pilih file yang akan diproses', optTitle: 'Susun alur & jalankan',
     exts: SEMUA, multi: true, preview: false,
+    sideHtml: '<div class="fl-pv" id="flPv"><div class="fl-pv-head"><h3>Pratinjau langkah</h3><span class="hint" id="flPvSub"></span><button class="btn btn-ghost btn-sm" type="button" data-edit hidden>Edit alur</button></div><div class="fl-pv-body" id="flPvBody"></div></div>',
     cleanup: () => { sideIn.free(); sideOut.free(); },
     options: () => html`<div id="pipe"></div>`,
     afterOptions: (r) => {
@@ -363,13 +363,13 @@ export function mountPipeline(root) {
         }
         const asliNama = items.map((f) => f.name);
         docs = namai(docs, asliNama);
-        setNode('fin', 'done', 1, `${docs.length} file: ${docs[0].name}${docs.length > 1 ? ' …' : ''}`); ranState = true; host()?.querySelector('[data-edit]')?.removeAttribute('hidden');
+        setNode('fin', 'done', 1, `${docs.length} file: ${docs[0].name}${docs.length > 1 ? ' …' : ''}`); ranState = true; root.querySelector('[data-edit]')?.removeAttribute('hidden');
         status(`Semua ${total} langkah selesai — ${docs.length} file hasil.`, 'ok');
         return docs.map((d, i) => ({ name: d.name, bytes: d.data, mime: isPdf(d.name) ? 'application/pdf' : d.mime || undefined, meta: i === 0 ? notes.join(' ').slice(0, 600) : undefined }));
       } catch (e) {
         if (signal.aborted) { ui.err(si, 'Dibatalkan'); } else ui.err(si, e.message || 'Gagal');
         throw e;
-      } finally { running = false; ranState = true; host()?.querySelector('[data-edit]')?.removeAttribute('hidden'); root.querySelector('#flow')?.classList.remove('running'); }
+      } finally { running = false; ranState = true; root.querySelector('[data-edit]')?.removeAttribute('hidden'); root.querySelector('#flow')?.classList.remove('running'); }
     },
   });
 }

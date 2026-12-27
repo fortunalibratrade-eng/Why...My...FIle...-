@@ -17,18 +17,18 @@ import { sizeWarning, errMsg } from './common.js';
 export function mount(root) {
   let mode = 'gambar';
   setHtml(root, html`
-    <section class="card hero">
+    <section class="card hero pl-a">
       <div class="overline">Fitur 03</div>
       <h1><em>Kompres</em> PDF.</h1>
       <div class="rule"></div>
       <p>Perkecil ukuran PDF. File asli tidak ditimpa; hasil diberi akhiran <span class="mono">_compressed.pdf</span>, dan hasil yang tidak lebih kecil dari aslinya tidak ditawarkan.</p>
     </section>
-    <section class="card panel" aria-labelledby="c1">
+    <section class="card panel pl-b" aria-labelledby="c1">
       <div class="step-head"><span class="step-num">LANGKAH 01</span></div>
       <h2 id="c1">Pilih PDF</h2>
       <div class="mt" id="sel"></div>
     </section>
-    <section class="card panel" aria-labelledby="c2">
+    <section class="card panel pl-c" aria-labelledby="c2">
       <div class="step-head"><span class="step-num">LANGKAH 02</span></div>
       <h2 id="c2">Metode &amp; tingkat kompresi</h2>
       <fieldset style="border:none" class="mt"><legend class="label" style="margin-bottom:10px">Metode</legend>
@@ -42,14 +42,23 @@ export function mount(root) {
           ${Object.entries(PRESET_KOMPRES).map(([k, v]) => html`<label class="opt"><input type="radio" name="lvl" value="${k}" ${settings.level === k ? 'checked' : ''}><span><b>${v.label}</b><small>${v.ket}</small></span></label>`)}
         </div>
       </fieldset>
-      <div id="pv" class="mt"></div>
       <div id="warn" class="mt"></div>
       <div id="prog" style="margin-top:18px"></div>
       <div class="row mt"><button class="btn btn-primary" type="button" id="run">${ico('compress')} Kompres</button><button class="btn btn-ghost" type="button" id="cancel" hidden>Batal</button><span class="hint" id="sum" aria-live="polite"></span></div>
       <p class="hint mt" id="err" role="alert"></p>
     </section>
-    <div id="sumTbl"></div>
-    <div id="out"></div>`);
+    <section class="card panel pl-d" aria-labelledby="k3">
+      <div class="step-head"><span class="step-num">PRATINJAU</span></div>
+      <h2 id="k3">Hasil / Pratinjau</h2>
+      <div id="pv" class="mt"></div>
+    </section>
+    <section class="card panel pl-e" aria-labelledby="k4">
+      <div class="step-head"><span class="step-num">HASIL AKHIR</span></div>
+      <h2 id="k4">Hasil akhir</h2>
+      <p class="hint pl-ehint">File hasil dan tombol unduh muncul di sini setelah proses selesai.</p>
+      <div id="sumTbl" class="mt"></div>
+      <div id="out" class="mt"></div>
+    </section>`);
 
   const $ = (s) => root.querySelector(s);
   const prog = createProgress($('#prog'));

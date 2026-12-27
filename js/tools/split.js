@@ -39,21 +39,26 @@ export function mount(root) {
     const run = root.querySelector('#run'); if (run) run.disabled = typeof pages !== 'number';
   };
 
-  setHtml(root, html`<div id="ui"></div><div id="out"></div>`); // #out bertahan saat #ui digambar ulang
+  setHtml(root, html`<div id="ui"></div><section class="card panel pl-e" aria-labelledby="k4">
+<div class="step-head"><span class="step-num">HASIL AKHIR</span></div>
+<h2 id="k4">Hasil akhir</h2>
+<p class="hint pl-ehint">File hasil dan tombol unduh muncul di sini setelah proses selesai.</p>
+<div id="out" class="mt"></div>
+    </section>`); // #out bertahan saat #ui digambar ulang
   const ui = root.querySelector('#ui');
 
   function draw() {
     ensurePick();
     const list = urutkanByNomor(pdfs(), (f) => f.name);
     setHtml(ui, html`
-      <section class="card hero">
+      <section class="card hero pl-a">
         <div class="overline">Fitur 04</div>
         <h1><em>Pisahkan</em> PDF.</h1>
         <div class="rule"></div>
         <p>Pecah satu PDF menjadi satu file per halaman, atau ekstrak halaman tertentu ke satu PDF baru. File asli tidak berubah.</p>
       </section>
       ${!list.length ? html`<div class="card panel"><div class="empty">${ico('split', { size: 34 })}<h3>Belum ada PDF</h3><p>Tambahkan PDF ke My Files untuk dipisahkan.</p><a class="btn btn-primary" href="#/import">${ico('import')} Tambah file</a></div></div>` : html`
-      <section class="card panel" aria-labelledby="s1">
+      <section class="card panel pl-b" aria-labelledby="s1">
         <div class="step-head"><span class="step-num">LANGKAH 01</span></div>
         <h2 id="s1">Pilih satu PDF</h2>
         <div class="pick-list scroll-list mt" role="radiogroup" aria-labelledby="s1">
@@ -64,7 +69,7 @@ export function mount(root) {
         </div>
         <p class="hint mt" id="pg" aria-live="polite"></p>
       </section>
-      <section class="card panel" aria-labelledby="s2">
+      <section class="card panel pl-c" aria-labelledby="s2">
         <div class="step-head"><span class="step-num">LANGKAH 02</span></div>
         <h2 id="s2">Cara memisahkan</h2>
         <div class="opts mt">
@@ -76,12 +81,17 @@ export function mount(root) {
           <input class="input mono" id="rng" placeholder="1-3, 5, 8-" autocomplete="off" spellcheck="false">
           <span class="hint" id="rngHint">Pisahkan dengan koma. “8-” berarti halaman 8 sampai akhir.</span>
         </div>
-        <div id="pv" class="mt"></div>
         <div id="warn" class="mt"></div>
         <div id="prog" style="margin-top:18px"></div>
         <div class="row mt"><button class="btn btn-primary" type="button" id="run" disabled>${ico('split')} Pisahkan</button><button class="btn btn-ghost" type="button" id="cancel" hidden>Batal</button></div>
         <p class="hint mt" id="err" role="alert"></p>
-      </section>`}`);
+      </section>
+      <section class="card panel pl-d" aria-labelledby="k3">
+        <div class="step-head"><span class="step-num">PRATINJAU</span></div>
+        <h2 id="k3">Hasil / Pratinjau</h2>
+        <div id="pv" class="mt"></div>
+      </section>
+      `}`);
 
     if (!list.length) return;
     const $ = (s) => root.querySelector(s);

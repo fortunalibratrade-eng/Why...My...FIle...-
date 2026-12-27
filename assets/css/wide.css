@@ -22,15 +22,25 @@ html[data-motion="off"] .hero-art *, html.lite .hero-art * { animation: none !im
 html.lite .hero-art i { -webkit-backdrop-filter: none; backdrop-filter: none; }
 @media (prefers-reduced-motion: reduce) { .hero-art * { animation: none !important; } }
 
-/* ---------- halaman fitur: kiri (pilih file) | kanan (pengaturan) ---------- */
+/* ---------- halaman fitur (v1.23): 5 area sesuai sketsa ----------
+   A Penjelasan | B Pilih file
+   C Susun/Pengaturan & jalankan | D Hasil / Pratinjau
+   E Hasil akhir (selebar penuh).  Di bawah 1040px semua menumpuk A→E. */
+.view-tool { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--gap); align-items: stretch; }
+.view-tool > * { margin-bottom: 0; min-width: 0; }
+.pl-ehint { margin: 0; }
+.pl-e:has(#kOut > *) .pl-ehint { display: none; }
+.pl-d .fl-pv { margin-top: 12px; }
 @media (min-width: 1040px) {
-  .view-tool { display: grid; grid-template-columns: minmax(0, 5fr) minmax(0, 6fr); gap: var(--gap); align-items: start; }
-  .view-tool > * { grid-column: 1 / -1; margin-bottom: 0; }
-  .view-tool > .hero + .panel:has(+ .panel) { grid-column: 1; position: sticky; top: calc(var(--header-h) + 22px); max-height: calc(100vh - var(--header-h) - 44px); overflow: auto; overscroll-behavior: contain; }
-  .view-tool > .hero + .panel + .panel { grid-column: 2; }
-  .view-tool:has(#pipe) { grid-template-columns: minmax(0, 1fr); }
-  .view-tool:has(#pipe) > .panel { grid-column: 1 / -1 !important; position: static !important; max-height: none !important; overflow: visible !important; }
+  .view-tool { grid-template-columns: minmax(0, 5fr) minmax(0, 6fr); grid-template-areas: "a b" "c d" "e e"; }
+  .view-tool.no-pv { grid-template-areas: "a b" "c c" "e e"; }
+  .view-tool > .pl-a { grid-area: a; } .view-tool > .pl-b { grid-area: b; }
+  .view-tool > .pl-c { grid-area: c; } .view-tool > .pl-d { grid-area: d; } .view-tool > .pl-e { grid-area: e; }
+  .pl-a { display: flex; flex-direction: column; justify-content: center; }
+  .pl-b .pick-list { max-height: clamp(190px, 28vh, 340px); }
+  .view-tool:has(#pipe) { grid-template-columns: minmax(0, 6fr) minmax(0, 6fr); }
 }
+@media (min-width: 1040px) and (max-height: 760px) { .pl-b .pick-list { max-height: 180px; } }
 
 /* ---------- halaman lain: sisi-ke-sisi ---------- */
 @media (min-width: 1040px) {
@@ -50,7 +60,6 @@ html.lite .hero-art i { -webkit-backdrop-filter: none; backdrop-filter: none; }
 .cat-cols { column-gap: clamp(18px, 2vw, 32px); }
 
 /* ---------- responsif ekstra ---------- */
-@media (max-width: 1039px) { .view-tool > .panel { position: static !important; max-height: none !important; overflow: visible !important; } }
 @media (max-width: 560px) {
   .content { padding-inline: 12px; }
   .hero { padding: 20px 16px 22px; border-radius: 22px; }
@@ -100,3 +109,15 @@ html[data-style="glass"] .fl-detail, html[data-style="glass"] .fl-pv, html[data-
   }
 }
 html.lite .card, html.lite .feat-card { -webkit-backdrop-filter: none !important; backdrop-filter: none !important; }
+
+/* pratinjau kosong (Sebelum / Sesudah) mengisi tinggi panel D */
+.pv-empty { display: grid; place-items: center; min-height: clamp(150px, 26vh, 280px); }
+.pl-d .pv-grid { align-items: stretch; }
+@media (min-width: 1040px) { .pl-d .pv-grid > .pv-side > div { min-height: clamp(180px, 30vh, 320px); } }
+
+/* konten tanpa area bernama (mis. Rapikan nama) selebar penuh; pembungkus #ui ikut grid */
+.view-tool > #ui { display: contents; }
+@media (min-width: 1040px) { .view-tool > :not([class*="pl-"]):not(#ui) { grid-column: 1 / -1; } }
+/* ilustrasi kaca hanya bila kolom penjelasan cukup lebar */
+.view-tool .hero-art { display: none; }
+@media (min-width: 1700px) { .view-tool .hero-art { display: block; right: clamp(16px, 3vw, 60px); height: min(70%, 170px); } .view-tool .hero > :not(.hero-art) { max-width: min(100%, 48ch); } }

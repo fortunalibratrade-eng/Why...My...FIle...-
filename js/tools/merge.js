@@ -14,18 +14,18 @@ import { namaKeluaran, sizeWarning, errMsg } from './common.js';
 
 export function mount(root) {
   setHtml(root, html`
-    <section class="card hero">
+    <section class="card hero pl-a">
       <div class="overline">Fitur 02</div>
       <h1><em>Gabungkan</em> PDF.</h1>
       <div class="rule"></div>
       <p>Satukan banyak PDF menjadi satu dokumen, urut menurut nomor atau urutan pilihan Anda. File asli tidak berubah.</p>
     </section>
-    <section class="card panel" aria-labelledby="m1">
+    <section class="card panel pl-b" aria-labelledby="m1">
       <div class="step-head"><span class="step-num">LANGKAH 01</span></div>
       <h2 id="m1">Pilih PDF</h2>
       <div class="mt" id="sel"></div>
     </section>
-    <section class="card panel" aria-labelledby="m2">
+    <section class="card panel pl-c" aria-labelledby="m2">
       <div class="step-head"><span class="step-num">LANGKAH 02</span></div>
       <h2 id="m2">Nama hasil &amp; jalankan</h2>
       <div class="field mt" style="max-width:520px">
@@ -34,13 +34,22 @@ export function mount(root) {
         <span class="hint">Ekstensi .pdf ditambahkan otomatis; nama yang sudah dipakai diberi akhiran _2, _3.</span>
       </div>
       <label class="row mt" style="gap:8px;cursor:pointer"><input type="checkbox" id="addWs" checked> <span>Tambahkan hasil ke My Files</span></label>
-      <div id="pv" class="mt"></div>
       <div id="warn" class="mt"></div>
       <div id="prog" style="margin-top:18px"></div>
       <div class="row mt"><button class="btn btn-primary" type="button" id="run">${ico('merge')} Gabungkan</button><button class="btn btn-ghost" type="button" id="cancel" hidden>Batal</button><span class="hint" id="sum" aria-live="polite"></span></div>
       <p class="hint mt" id="err" role="alert"></p>
     </section>
-    <div id="out"></div>`);
+    <section class="card panel pl-d" aria-labelledby="k3">
+      <div class="step-head"><span class="step-num">PRATINJAU</span></div>
+      <h2 id="k3">Hasil / Pratinjau</h2>
+      <div id="pv" class="mt"></div>
+    </section>
+    <section class="card panel pl-e" aria-labelledby="k4">
+      <div class="step-head"><span class="step-num">HASIL AKHIR</span></div>
+      <h2 id="k4">Hasil akhir</h2>
+      <p class="hint pl-ehint">File hasil dan tombol unduh muncul di sini setelah proses selesai.</p>
+      <div id="out" class="mt"></div>
+    </section>`);
 
   const $ = (s) => root.querySelector(s);
   let dirty = false;

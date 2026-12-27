@@ -2,7 +2,7 @@
  * Kerangka halaman fitur: pilih file dari My Files (atau tambah langsung) → opsi → jalankan → hasil.
  * Setiap fitur hanya perlu menyediakan `options`, `read`, dan `run`.
  */
-import { html, setHtml, formatBytes, KIND_LABEL } from '../core/utils.js';
+import { html, raw, setHtml, formatBytes, KIND_LABEL } from '../core/utils.js';
 import { sfx } from '../core/sfx.js';
 import { ico } from '../components/icons.js';
 import { mountDropzone } from '../components/dropzone.js';
@@ -50,31 +50,42 @@ export function mountTool(root, spec) {
   let busy = false;
   let known = new Set();
 
+  const hasPv = spec.preview !== false || !!spec.sideHtml;
+  root.classList.toggle('no-pv', !hasPv);
   setHtml(root, html`
-    <section class="card hero">
+    <section class="card hero pl-a">
       <div class="overline">${spec.overline || 'Fitur'}</div>
       <h1>${spec.title[0]}<em>${spec.title[1] || ''}</em>${spec.title[2] || ''}</h1>
       <div class="rule"></div>
       <p>${spec.intro}</p>
     </section>
-    <section class="card panel" aria-labelledby="k1">
+    <section class="card panel pl-b" aria-labelledby="k1">
       <div class="step-head"><span class="step-num">LANGKAH 01</span></div>
       <h2 id="k1">${spec.pickTitle || pickTitleDefault || (multi ? `Pilih ${spec.accept === 'img' ? 'gambar' : 'PDF'}` : 'Pilih PDF')}</h2>
       <div class="mt" id="kPick"></div>
       <div id="kAdd" class="mt"></div>
     </section>
-    <section class="card panel" aria-labelledby="k2">
+    <section class="card panel pl-c" aria-labelledby="k2">
       <div class="step-head"><span class="step-num">LANGKAH 02</span></div>
       <h2 id="k2">${spec.optTitle || 'Pengaturan & jalankan'}</h2>
       <div id="kOpts" class="mt"></div>
       ${spec.addToWs === false ? '' : html`<label class="row mt" style="gap:8px;cursor:pointer"><input type="checkbox" id="kWs" ${spec.wsDefault === false ? '' : 'checked'}> <span>Tambahkan hasil ke My Files</span></label>`}
-      ${spec.preview === false ? '' : html`<div id="kPv" class="mt"></div>`}
       <div id="kWarn" class="mt"></div>
       <div id="kProg" style="margin-top:18px"></div>
       <div class="row mt"><button class="btn btn-primary" type="button" id="kRun">${ico(spec.icon || 'check')} ${spec.runLabel || 'Jalankan'}</button><button class="btn btn-ghost" type="button" id="kCancel" hidden>Batal</button><span class="hint" id="kSum" aria-live="polite"></span></div>
       <p class="hint mt" id="kErr" role="alert"></p>
     </section>
-    <div id="kOut"></div>`);
+    ${hasPv ? html`<section class="card panel pl-d" aria-labelledby="k3">
+      <div class="step-head"><span class="step-num">PRATINJAU</span></div>
+      <h2 id="k3">Hasil / Pratinjau</h2>
+      ${spec.sideHtml ? raw(spec.sideHtml) : html`<div id="kPv" class="mt"></div>`}
+    </section>` : ''}
+    <section class="card panel pl-e" aria-labelledby="k4">
+      <div class="step-head"><span class="step-num">HASIL AKHIR</span></div>
+      <h2 id="k4">Hasil akhir</h2>
+      <p class="hint pl-ehint">File hasil dan tombol unduh muncul di sini setelah proses selesai.</p>
+      <div id="kOut" class="mt"></div>
+    </section>`);
 
   const $ = (s) => root.querySelector(s);
   const prog = createProgress($('#kProg'));
@@ -226,5 +237,5 @@ export function mountTool(root, spec) {
     cancel.hidden = true; busy = false; skipPv = true; refresh();
   });
 
-  return () => { off(); pv?.destroy(); spec.cleanup?.(); };
+  return () => { off(); pv?.destroy(); spec.cleanup?.(); root.classList.remove('no-pv'); };
 }
