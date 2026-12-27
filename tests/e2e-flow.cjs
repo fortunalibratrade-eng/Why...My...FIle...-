@@ -44,7 +44,7 @@ const st=await p.locator('#flStatus').innerText();ok(/selesai/i.test(st),'status
 const caps=await p.locator('.fl-cap').allInnerTexts();ok(caps[0].includes('dilewati'),'info proses di bawah kotak: '+caps.join(' | '));
 await p.screenshot({path:'/tmp/flow_done.png'});
 await p.click('.fl-node[data-n="0"]');await p.waitForTimeout(300);ok(await p.locator('#flPvBody .fl-row.bad').count()===1&&(await p.locator('#flPvBody').innerText()).includes('rusak.pdf'),'klik kotak 1: laporan Cek file menandai rusak.pdf');
-await p.click('.fl-node[data-n="1"]');await p.waitForSelector('#flPvBody .pv-side img',{timeout:60000});ok(await p.locator('#flPvBody .pv-side img').count()===2,'klik kotak 2: pratinjau Sebelum/Sesudah hasil convert PDF');
+await p.click('.fl-node[data-n="1"]');await p.waitForFunction(()=>document.querySelectorAll('#flPvBody .pv-side img').length>=2,null,{timeout:60000});ok(await p.locator('#flPvBody .pv-side img').count()===2,'klik kotak 2: pratinjau Sebelum/Sesudah hasil convert PDF');
 await p.click('.fl-node[data-n="2"]');await p.waitForTimeout(2500);ok((await p.locator('#flPvBody').innerText()).includes('digabung'),'klik kotak 3: pratinjau hasil gabungan');
 await p.screenshot({path:'/tmp/flow_pv.png'});
 // gagal: langkah butuh PDF tanpa topdf

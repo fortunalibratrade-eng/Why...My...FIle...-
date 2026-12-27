@@ -916,3 +916,15 @@ html[data-motion="off"] .fl-w, html[data-motion="off"] .fl-b, html[data-motion="
 @media (prefers-reduced-motion: reduce) { .fl-w, .fl-b, .fl-node { animation: none !important; } }
 .fl-lab { text-shadow: none; }
 .fl-node[data-s="run"] .fl-lab, .fl-node[data-s="warn"] .fl-lab, .fl-node[data-s="done"] .fl-lab, .fl-node[data-s="err"] .fl-lab { color: #fff; text-shadow: 0 0 2px rgba(0, 0, 0, .55), 0 1px 3px rgba(0, 0, 0, .5), 0 0 10px rgba(0, 0, 0, .25); }
+
+/* ===== Otak hemat memori (alur berantai) ===== */
+.fl-smart { display: grid; gap: 8px; margin-top: 14px; padding: 12px 14px; border: 1px solid var(--border); border-radius: var(--r-md); background: var(--surface); }
+.fl-smart[hidden] { display: none; }
+.fl-mem { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 12px; }
+.fl-chip { display: inline-flex; align-items: center; gap: 7px; padding: 4px 11px; border-radius: 999px; font-size: .74rem; font-weight: 700; border: 1px solid var(--border); background: var(--surface-2); white-space: nowrap; }
+.fl-chip i { width: 8px; height: 8px; border-radius: 50%; background: #3fae7a; box-shadow: 0 0 8px #3fae7a; }
+.fl-chip.sedang i { background: #e0b040; box-shadow: 0 0 8px #e0b040; }
+.fl-chip.berat i { background: #e0605a; box-shadow: 0 0 8px #e0605a; }
+.fl-tip { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px; font-size: .84rem; padding: 8px 12px; border-radius: 12px; background: rgba(209, 180, 106, .12); border: 1px solid rgba(209, 180, 106, .35); }
+.fl-tip.ok { background: rgba(63, 174, 122, .12); border-color: rgba(63, 174, 122, .4); justify-content: flex-start; }
+.fl-auto { font-size: .82rem; }

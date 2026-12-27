@@ -51,12 +51,53 @@ async function cekBerkas(d) {
   } catch { return 'tidak bisa dibaca'; }
   return '';
 }
+const memTinggi = (batas = 0.82) => { const m = performance.memory; return !!m && m.usedJSHeapSize / m.jsHeapSizeLimit > batas; };
 const tidur = (ms) => new Promise((r) => setTimeout(r, ms));
 const gerakMati = () => document.documentElement.dataset.motion === 'off' || matchMedia('(prefers-reduced-motion: reduce)').matches;
 
 
 export function mountPipeline(root) {
   let steps = [], sel = -1, running = false, menuOpen = false;
+  // ---- "otak hemat memori": perkiraan beban + urutan cerdas
+  let selItems = [], smartOn = true, smartMsg = '';
+  const MB = (b) => (b >= 1e9 ? (b / 1e9).toFixed(1) + ' GB' : Math.max(1, Math.round(b / 1e6)) + ' MB');
+  const total = () => selItems.reduce((n, f) => n + f.size, 0);
+  const berat = () => total() >= 100e6 || selItems.length >= 40;
+  /** Perkiraan puncak memori (byte) untuk urutan langkah `ids`. Heuristik: file dibaca satu-satu; setelah Gabung semuanya satu dokumen besar. */
+  function puncak(ids) {
+    const ukuran = selItems.map((f) => f.size), tot = ukuran.reduce((a, b) => a + b, 0), mx = Math.max(0, ...ukuran);
+    let cur = tot, held = 0, merged = false, pk = mx * 3;
+    for (const id of ids) {
+      if (id === 'merge') { pk = Math.max(pk, cur * 2.4 + mx); merged = true; held = cur; continue; }
+      if (id === 'cek' || id === 'rapikan') { pk = Math.max(pk, held + mx); continue; }
+      const k = id === 'compress' ? 3.5 : id === 'topdf' ? 3 : 2.6;
+      pk = Math.max(pk, merged ? cur * k : held + mx * k);
+      if (id === 'compress') cur *= 0.6;
+      if (id !== 'topdf') held = cur;
+    }
+    return pk;
+  }
+  /** Kompres setelah Gabung → dipindah sebelum Gabung (tiap file dikompres kecil-kecil). Isi halaman hasil akhir sama. */
+  function optimal(list) {
+    const m = list.findIndex((x) => x.id === 'merge');
+    if (m < 0) return { steps: list, changed: false };
+    const naik = list.filter((x, i) => i > m && x.id === 'compress');
+    if (!naik.length) return { steps: list, changed: false };
+    const sisa = list.filter((x) => !naik.includes(x));
+    sisa.splice(sisa.findIndex((x) => x.id === 'merge'), 0, ...naik);
+    return { steps: sisa, changed: true };
+  }
+  function smartDraw() {
+    const el = root.querySelector('#flSmart'); if (!el) return;
+    if (!steps.length || !selItems.length) { el.hidden = true; return; }
+    el.hidden = false;
+    const ids = steps.map((x) => x.id), pk = puncak(ids), lv = pk < 300e6 ? ['ringan', 'Ringan'] : pk < 900e6 ? ['sedang', 'Sedang'] : ['berat', 'Berat'];
+    const o = optimal(steps), pk2 = o.changed ? puncak(o.steps.map((x) => x.id)) : pk;
+    setHtml(el, html`<div class="fl-mem"><span class="fl-chip ${lv[0]}"><i></i>Beban memori: ${lv[1]}</span><span class="hint">${selItems.length} file · ${MB(total())} · perkiraan puncak ±${MB(pk)}. File dibaca satu-satu, bukan sekaligus.</span></div>
+      ${o.changed ? html`<div class="fl-tip"><span>💡 <b>Saran:</b> pindahkan <b>Kompres</b> sebelum <b>Gabung</b> — hasil akhir sama, puncak memori turun ke ±${MB(pk2)}.</span><button class="btn btn-ghost btn-sm" type="button" data-smart-apply>Terapkan</button></div>` : ''}
+      <label class="inl fl-auto"><input type="checkbox" data-smart-auto ${smartOn ? 'checked' : ''}> Urutan cerdas otomatis untuk file besar <span class="hint">(≥100 MB atau ≥40 file)</span></label>
+      ${smartMsg ? html`<div class="fl-tip ok">✓ ${smartMsg}</div>` : ''}`);
+  }
   let snap = [], liveI = -1, pinI = -1, ranState = false, pvMode = '', pvSeq = 0, pvBusy = false, pvPending = null;
   const sideIn = makeSide(), sideOut = makeSide();
   let pvLast = 0, pvTimer = 0, creepT = 0;
@@ -105,6 +146,7 @@ export function mountPipeline(root) {
         <div class="fl-addwrap"><button type="button" class="fl-add" id="flAdd" aria-haspopup="true" aria-expanded="${menuOpen}" aria-label="Tambah langkah">+</button>
           <div class="fl-menu" id="flMenu" role="menu" ${menuOpen ? '' : 'hidden'}>${Object.entries(STEPS).map(([k, v]) => html`<button type="button" role="menuitem" data-add="${k}"><b>${v.label}</b><span class="hint">${v.info}</span></button>`)}</div></div>
       </div>
+      <div class="fl-smart" id="flSmart" hidden></div>
       ${steps.length ? '' : html`<p class="hint fl-empty">Alur masih kosong. Tekan <b>＋</b> untuk menambah langkah apa saja, dalam urutan yang Anda mau, atau pilih contoh cepat.</p>`}
       ${sel === 'fin' ? html`<div class="fl-detail" id="flDetail"><div class="fl-dhead"><b>Selesai — nama file hasil</b></div>
         <span class="hint">Atur nama file yang akan diunduh/disimpan. Berlaku untuk semua hasil alur ini.</span>
@@ -119,7 +161,7 @@ export function mountPipeline(root) {
           <span class="mini-btns"><button type="button" data-mv="${sel}" data-d="-1" aria-label="Geser ke kiri" ${sel === 0 ? 'disabled' : ''}>${ico('up', { size: 14 })}</button><button type="button" data-mv="${sel}" data-d="1" aria-label="Geser ke kanan" ${sel === steps.length - 1 ? 'disabled' : ''}>${ico('down', { size: 14 })}</button><button type="button" data-rm="${sel}" aria-label="Hapus langkah">${ico('trash', { size: 14 })}</button></span></div>
           <span class="hint">${STEPS[cur.id].info}</span>${STEPS[cur.id].field ? html`<div class="pipe-field" data-i="${sel}">${raw(STEPS[cur.id].field(cur.p))}</div>` : ''}</div>` : (steps.length && sel !== 'fin' ? html`<p class="hint fl-empty">Klik sebuah kotak untuk mengatur, menggeser, atau menghapusnya.</p>` : '')}
       <div class="fl-status" id="flStatus" role="status" aria-live="polite"></div>`);
-    pvIdle();
+    smartDraw(); pvIdle();
   }
 
   // ---- pratinjau yang selaras dengan proses
@@ -152,8 +194,8 @@ export function mountPipeline(root) {
         setHtml(b, html`<div class="pv"><div class="pv-grid"><figure class="pv-side"><figcaption>Sebelum</figcaption><div data-i></div></figure><figure class="pv-side pv-after"><figcaption>Sesudah</figcaption><div data-o></div></figure></div><p class="hint" data-n></p></div>`);
       }
       pvSub(`Langkah ${i + 1} · ${STEPS[opsRun?.[i]?.id || steps[i]?.id]?.label || ''}`);
-      const ld = (x) => ({ name: x.name, size: x.data.byteLength, data: x.data.slice(), mime: x.mime || '', meta: x.meta });
-      await Promise.all([sideIn.load(b.querySelector('[data-i]'), { ...ld(s.before), plain: s.plain }), sideOut.load(b.querySelector('[data-o]'), ld(s.after))]);
+      const ld = (x) => ({ name: x.name, size: x.size ?? x.data.byteLength, data: x.data.byteLength ? x.data.slice() : x.data, mime: x.mime || '', meta: x.meta });
+      await Promise.all([sideIn.load(b.querySelector('[data-i]'), { ...ld(s.before), plain: s.plain }), sideOut.load(b.querySelector('[data-o]'), { ...ld(s.after), plain: s.plain || (s.after.size ?? 0) > 3e6 })]);
       if (my === pvSeq) { const n = b.querySelector('[data-n]'); if (n) n.textContent = s.note || ''; }
     } catch { if (pvMode === 'cmp') { const n = b.querySelector('[data-n]'); if (n) n.textContent = 'Pratinjau halaman tidak bisa ditampilkan untuk berkas ini.'; } }
     pvBusy = false;
@@ -162,7 +204,7 @@ export function mountPipeline(root) {
   /** Simpan hasil langkah; tampilkan bila langkah itu yang sedang diikuti. */
   function pvPut(i, snapItem) {
     if (snapItem.t === 'cmp') {
-      const besar = (x) => (x.data?.byteLength || 0) > 3e6;
+      const besar = (x) => (x.size ?? x.data?.byteLength ?? 0) > 3e6;
       snapItem.plain = !snapItem.final && (besar(snapItem.before) || !isPdf(snapItem.before.name)) || (snapItem.final && besar(snapItem.before));
       if (!snapItem.final) { // jangan membanjiri halaman dengan render saat proses berjalan
         const dt = Date.now() - pvLast;
@@ -241,6 +283,7 @@ export function mountPipeline(root) {
           r.querySelectorAll('.fl-node.pin').forEach((x) => x.classList.remove('pin')); if (pinI >= 0) pn.classList.add('pin');
           pvShow(pinI >= 0 ? pinI : (liveI >= 0 ? liveI : i)); return;
         }
+        if (t.closest('[data-smart-apply]')) { const o = optimal(steps); steps = o.steps; sel = -1; smartMsg = 'Urutan dioptimalkan: Kompres sebelum Gabung.'; draw(); return; }
         if (running) return;
         const addb = t.closest('#flAdd');
         if (addb) { menuOpen = !menuOpen; const m = r.querySelector('#flMenu'); m.hidden = !menuOpen; addb.setAttribute('aria-expanded', menuOpen); if (menuOpen) m.querySelector('button')?.focus(); return; }
@@ -257,6 +300,7 @@ export function mountPipeline(root) {
       });
       r.addEventListener('keydown', (e) => { if (e.key === 'Escape' && menuOpen) { menuOpen = false; r.querySelector('#flMenu').hidden = true; r.querySelector('#flAdd').setAttribute('aria-expanded', 'false'); r.querySelector('#flAdd').focus(); } });
       r.addEventListener('change', (e) => {
+        if (e.target.closest('[data-smart-auto]')) { smartOn = e.target.checked; return; }
         const o = e.target.closest('#flOpt input[type=checkbox][data-o]'); if (o) { outCfg.tanggal = o.checked; const ex = r.querySelector('#flEx'); if (ex) ex.textContent = contohNama(); return; }
         const f = e.target.closest('.pipe-field [data-k]'); if (!f) return;
         steps[+f.closest('.pipe-field').dataset.i].p[f.dataset.k] = f.value;
@@ -267,7 +311,8 @@ export function mountPipeline(root) {
         const f = e.target.closest('.pipe-field input[data-k]'); if (f) steps[+f.closest('.pipe-field').dataset.i].p[f.dataset.k] = f.value;
       });
     },
-    read: () => ({ steps: steps.map((s) => ({ id: s.id, p: { ...s.p } })), out: { ...outCfg } }),
+    onSelect: (sel2) => { selItems = sel2; smartDraw(); },
+    read: () => { smartMsg = ''; if (smartOn && berat()) { const o = optimal(steps); if (o.changed) { steps = o.steps; sel = -1; smartMsg = 'Urutan dioptimalkan otomatis: Kompres dijalankan sebelum Gabung (hasil akhir sama, memori jauh lebih hemat).'; draw(); } } return { steps: steps.map((s) => ({ id: s.id, p: { ...s.p } })), out: { ...outCfg } }; },
     validate: (o, sel2) => {
       if (!o.steps.length) throw new P.PdfError('Alur masih kosong. Tekan ＋ untuk menambah langkah.');
       let semuaPdf = sel2.every((f) => isPdf(f.name));
@@ -284,8 +329,11 @@ export function mountPipeline(root) {
       host()?.classList.add('running'); root.querySelector('#flow')?.classList.add('running');
       let si = 0;
       try {
-        let docs = [];
-        for (const f of items) docs.push({ name: f.name, data: new Uint8Array(await buf(f)), mime: f.file?.type || '' });
+        // Hemat memori: file TIDAK dimuat sekaligus. Tiap dokumen hanya menyimpan rujukan (src) ke file di disk; byte dibaca saat dibutuhkan lalu dilepas.
+        let docs = items.map((f) => ({ name: f.name, size: f.size, mime: f.file?.type || '', src: f }));
+        const muat = async (d) => d.data || new Uint8Array(await buf(d.src));
+        const lihat = (d, b) => ({ name: d.name, mime: d.mime, size: b.byteLength, data: b.byteLength > 3e6 ? new Uint8Array(0) : b });
+        const jaga = async () => { await tidur(0); if (!memTinggi()) return; await tidur(120); if (memTinggi(0.92)) throw new P.PdfError('Memori browser hampir habis. Kurangi jumlah file per proses (mis. bagi dua kelompok), atau tutup tab lain lalu coba lagi.'); };
         const notes = [];
         const total = opts.steps.length;
         for (si = 0; si < total; si++) {
@@ -300,8 +348,8 @@ export function mountPipeline(root) {
             const ok = [], bad = [], rows = [];
             for (let i = 0; i < docs.length; i++) {
               cek(); await tidur(0); prog(i, docs.length, `memeriksa ${docs[i].name} (${i + 1}/${docs.length})`);
-              const m = await cekBerkas(docs[i]); if (m) bad.push(`${docs[i].name}: ${m}`); else ok.push(docs[i]);
-              rows.push({ k: m ? 'bad' : 'ok', nama: docs[i].name, st: m || formatBytes(docs[i].data.byteLength) });
+              const m = await cekBerkas({ name: docs[i].name, data: await muat(docs[i]) }); await jaga(); if (m) bad.push(`${docs[i].name}: ${m}`); else ok.push(docs[i]);
+              rows.push({ k: m ? 'bad' : 'ok', nama: docs[i].name, st: m || formatBytes(docs[i].size) });
               pvPut(si, { t: 'rep', rows: [...rows], chips: [{ t: `${i + 1}/${docs.length} diperiksa` }, { t: `${ok.length} baik` }, ...(bad.length ? [{ t: `${bad.length} bermasalah`, k: 'miss' }] : [])] });
               if (docs.length < 40 && gerak()) await tidur(120);
             }
@@ -325,34 +373,34 @@ export function mountPipeline(root) {
             for (let i = 0; i < docs.length; i++) {
               cek(); await tidur(0); const d = docs[i]; prog(i, docs.length, `${isPdf(d.name) ? 'melewati' : 'mengubah'} ${d.name} (${i + 1}/${docs.length})`);
               if (isPdf(d.name)) { out.push(d); continue; }
-              let r; try { r = await keBerkasPdf(new File([d.data], d.name, { type: d.mime }), { signal }); } catch (e) { if (e instanceof O.OfficeError) throw new P.PdfError(e.message); throw e; }
+              let r; try { r = await keBerkasPdf(new File([await muat(d)], d.name, { type: d.mime }), { signal }); } catch (e) { if (e instanceof O.OfficeError) throw new P.PdfError(e.message); throw e; }
               if (r.diganti) warns.push(`${r.diganti} karakter di ${d.name} diganti “?”`);
               const nama = namaUnik(`${splitExt(d.name).stem}.pdf`, used); used.add(nama.toLowerCase());
-              out.push({ name: nama, data: r.bytes, mime: 'application/pdf' }); n++;
-              pvPut(si, { t: 'cmp', before: d, after: out[out.length - 1], note: `${i + 1}/${docs.length} · ${d.name} → ${nama}${r.setia === false ? ' (tampilan isi, bukan tata letak asli)' : ''}` });
+              out.push({ name: nama, data: r.bytes, size: r.bytes.byteLength, mime: 'application/pdf' }); n++; await jaga();
+              pvPut(si, { t: 'cmp', before: lihat(d, await muat(d)), after: lihat(out[out.length - 1], out[out.length - 1].data), note: `${i + 1}/${docs.length} · ${d.name} → ${nama}${r.setia === false ? ' (tampilan isi, bukan tata letak asli)' : ''}` });
             }
             docs = out; cap = `${n} diubah ke PDF`;
           } else if (s.id === 'merge') {
             const urut = s.p.urut === 'nomor' ? urutkanByNomor(docs, (d) => d.name) : docs;
             prog(0, 1, `menggabungkan ${urut.length} file…`); pvPut(si, { t: 'work', msg: `menggabungkan ${urut.length} file: ${urut.slice(0, 4).map((d) => d.name).join(', ')}${urut.length > 4 ? ', …' : ''}` });
-            const r = await P.gabungPdf(urut.map((d) => ({ name: d.name, buffer: d.data })), { signal, onProgress: (p) => prog(p, 1, `menggabungkan ${urut.length} file… ${Math.round(p * 100)}%`) });
-            docs = [{ name: 'gabungan.pdf', data: r.bytes, mime: 'application/pdf' }];
+            const r = await P.gabungPdf(urut.map((d) => ({ name: d.name, buffer: () => muat(d) })), { signal, onProgress: (p) => prog(p, 1, `menggabungkan ${urut.length} file… ${Math.round(p * 100)}%`) });
+            docs = [{ name: 'gabungan.pdf', data: r.bytes, size: r.bytes.byteLength, mime: 'application/pdf' }];
             notes.push(`Gabung: ${urut.length} file → ${r.pages} halaman.`); cap = `${r.pages} halaman`;
-            pvPut(si, { t: 'cmp', before: urut[0], after: docs[0], note: `${urut.length} file digabung menjadi ${r.pages} halaman (kiri: file pertama, kanan: hasil gabungan).` });
+            pvPut(si, { t: 'cmp', before: lihat(urut[0], await muat(urut[0])), after: lihat(docs[0], docs[0].data), note: `${urut.length} file digabung menjadi ${r.pages} halaman (kiri: file pertama, kanan: hasil gabungan).` });
           } else {
             const out = []; let hemat = 0, tdk = 0;
             for (let i = 0; i < docs.length; i++) {
-              cek(); await tidur(0); const d = docs[i]; let data = d.data; prog(i, docs.length, `${lab}: ${d.name} (${i + 1}/${docs.length})`);
+              cek(); await tidur(0); const d = docs[i]; const d0 = await muat(d); let data = d0; prog(i, docs.length, `${lab}: ${d.name} (${i + 1}/${docs.length})`);
               if (s.id === 'compress') {
-                const b = s.p.level === 'struktur' ? await P.kompresStruktur(d.data, d.name) : await kompresGambar(d.data.buffer.slice(d.data.byteOffset, d.data.byteOffset + d.data.byteLength), d.name, PRESET_KOMPRES[s.p.level], { signal });
-                if (b.byteLength < d.data.byteLength) { notes.push(`Kompres ${d.name}: ${formatBytes(d.data.byteLength)} → ${formatBytes(b.byteLength)}.`); hemat += d.data.byteLength - b.byteLength; data = b; }
+                const b = s.p.level === 'struktur' ? await P.kompresStruktur(d0, d.name) : await kompresGambar(d0.buffer.slice(d0.byteOffset, d0.byteOffset + d0.byteLength), d.name, PRESET_KOMPRES[s.p.level], { signal });
+                if (b.byteLength < d0.byteLength) { notes.push(`Kompres ${d.name}: ${formatBytes(d0.byteLength)} → ${formatBytes(b.byteLength)}.`); hemat += d0.byteLength - b.byteLength; data = b; }
                 else { notes.push(`Kompres ${d.name}: tidak lebih kecil, file dipertahankan.`); tdk++; warns.push(`${d.name} sudah optimal, tidak lebih kecil`); }
-              } else if (s.id === 'pagenum') data = await P.nomorHalaman(d.data, d.name, { posisi: s.p.posisi });
-              else if (s.id === 'watermark') data = await P.watermarkTeks(d.data, d.name, { teks: s.p.teks });
-              else if (s.id === 'rotate') data = await P.putarHalaman(d.data, d.name, { derajat: +s.p.derajat });
-              else if (s.id === 'cleanmeta') data = await P.setMetadata(d.data, d.name, { bersihkan: true });
-              out.push({ ...d, data });
-              pvPut(si, { t: 'cmp', before: d, after: { ...d, data }, note: `${i + 1}/${docs.length} · ${d.name}${s.id === 'compress' ? `: ${formatBytes(d.data.byteLength)} → ${formatBytes(data.byteLength)}` : ''}` });
+              } else if (s.id === 'pagenum') data = await P.nomorHalaman(d0, d.name, { posisi: s.p.posisi });
+              else if (s.id === 'watermark') data = await P.watermarkTeks(d0, d.name, { teks: s.p.teks });
+              else if (s.id === 'rotate') data = await P.putarHalaman(d0, d.name, { derajat: +s.p.derajat });
+              else if (s.id === 'cleanmeta') data = await P.setMetadata(d0, d.name, { bersihkan: true });
+              out.push({ name: d.name, mime: d.mime, size: data.byteLength, data }); await jaga();
+              pvPut(si, { t: 'cmp', before: lihat(d, d0), after: lihat(d, data), note: `${i + 1}/${docs.length} · ${d.name}${s.id === 'compress' ? `: ${formatBytes(d0.byteLength)} → ${formatBytes(data.byteLength)}` : ''}` });
             }
             docs = out; cap = s.id === 'compress' ? (hemat ? `hemat ${formatBytes(hemat)}` : 'sudah optimal') : `${docs.length} file`;
           }
@@ -365,7 +413,8 @@ export function mountPipeline(root) {
         docs = namai(docs, asliNama);
         setNode('fin', 'done', 1, `${docs.length} file: ${docs[0].name}${docs.length > 1 ? ' …' : ''}`); ranState = true; root.querySelector('[data-edit]')?.removeAttribute('hidden');
         status(`Semua ${total} langkah selesai — ${docs.length} file hasil.`, 'ok');
-        return docs.map((d, i) => ({ name: d.name, bytes: d.data, mime: isPdf(d.name) ? 'application/pdf' : d.mime || undefined, meta: i === 0 ? notes.join(' ').slice(0, 600) : undefined }));
+        const hasil = []; for (const d of docs) hasil.push(await muat(d));
+        return docs.map((d, i) => ({ name: d.name, bytes: hasil[i], mime: isPdf(d.name) ? 'application/pdf' : d.mime || undefined, meta: i === 0 ? notes.join(' ').slice(0, 600) : undefined }));
       } catch (e) {
         if (signal.aborted) { ui.err(si, 'Dibatalkan'); } else ui.err(si, e.message || 'Gagal');
         throw e;
