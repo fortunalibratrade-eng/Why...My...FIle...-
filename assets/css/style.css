@@ -928,3 +928,22 @@ html[data-motion="off"] .fl-w, html[data-motion="off"] .fl-b, html[data-motion="
 .fl-tip { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px; font-size: .84rem; padding: 8px 12px; border-radius: 12px; background: rgba(209, 180, 106, .12); border: 1px solid rgba(209, 180, 106, .35); }
 .fl-tip.ok { background: rgba(63, 174, 122, .12); border-color: rgba(63, 174, 122, .4); justify-content: flex-start; }
 .fl-auto { font-size: .82rem; }
+
+/* ===== Rincian penomoran + keputusan (Rapikan nama) ===== */
+.fl-detail { display: grid; gap: 8px; margin-bottom: 10px; }
+.fl-sum { font-size: .86rem; padding: 8px 12px; border-radius: 12px; background: var(--surface-2); border: 1px solid var(--border); }
+.fl-sum .bad { color: var(--err); font-weight: 700; } .fl-sum .ok { color: var(--ok, #3fae7a); }
+.fl-sec { border: 1px solid var(--border); border-radius: 12px; padding: 8px 12px; background: var(--surface); }
+.fl-sec > summary { cursor: pointer; font-weight: 700; font-size: .88rem; }
+.fl-sec.miss { border-color: color-mix(in srgb, var(--err) 50%, transparent); }
+.fl-sec.dup { border-color: color-mix(in srgb, var(--warn) 55%, transparent); }
+.fl-big { margin: 8px 0 4px; font: 600 .95rem/1.7 var(--mono, ui-monospace, monospace); word-break: break-word; color: var(--err); }
+.fl-dup { margin: 6px 0; font-size: .84rem; display: flex; flex-wrap: wrap; gap: 4px 8px; align-items: center; }
+.fl-dup code { padding: 1px 7px; border-radius: 8px; background: var(--surface-2); font-size: .78rem; word-break: break-all; }
+.fl-okline { color: var(--ok, #3fae7a); font-weight: 600; margin: 4px 0; }
+.fl-decide { display: grid; gap: 10px; }
+.fl-dhead { display: flex; gap: 10px; align-items: flex-start; padding: 10px 12px; border-radius: 14px; background: rgba(224, 176, 64, .14); border: 1px solid rgba(224, 176, 64, .5); }
+.fl-dhead .ic { font-size: 1.4rem; line-height: 1; }
+.fl-dhead p { margin: 2px 0 0; }
+.fl-decide .fl-rep { max-height: 220px; }
+.fl-decide .row { gap: 8px; flex-wrap: wrap; }

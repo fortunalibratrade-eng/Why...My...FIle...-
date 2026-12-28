@@ -2,6 +2,7 @@
  * Alur Kerja Berantai (Fitur Spesial): susun beberapa langkah lalu jalankan sekaligus di memori,
  * mis. Rapikan nama → Ubah ke PDF → Gabungkan → Kompres. Hanya hasil akhir yang dibuat; file asli tidak berubah.
  */
+import { sfx } from '../core/sfx.js';
 import { html, raw, esc, setHtml, formatBytes } from '../core/utils.js';
 import { ico } from '../components/icons.js';
 import { mountTool } from './kit.js';
@@ -10,7 +11,7 @@ import { SEMUA, keBerkasPdf } from '../core/convert.js';
 import * as O from '../core/office.js';
 import * as P from '../core/pdf-ops.js';
 import { kompresGambar, PRESET_KOMPRES } from '../core/pdf-render.js';
-import { rencanaRename, analisisNomor, urutkanByNomor, daftar3, splitExt, namaUnik } from '../core/filename.js';
+import { rencanaRename, analisisNomor, analisisRinci, urutkanByNomor, daftar3, splitExt, namaUnik } from '../core/filename.js';
 
 const isPdf = (n) => /\.pdf$/i.test(n);
 const opt = (list, def) => list.map(([v, l]) => `<option value="${v}" ${v === def ? 'selected' : ''}>${l}</option>`).join('');
@@ -18,7 +19,7 @@ const opt = (list, def) => list.map(([v, l]) => `<option value="${v}" ${v === de
 /** Definisi langkah. `perlu`: butuh semua file sudah PDF. `jadi`: setelahnya semua file pasti PDF. */
 const STEPS = {
   cek: { short: 'CEK FILE', label: 'Cek file', info: 'Memeriksa tiap file: kosong, rusak, terkunci, atau jenis tidak didukung. File bermasalah dilewati dan dilaporkan.', def: {} },
-  rapikan: { short: 'RAPIKAN NAMA', label: 'Rapikan nama + cek nomor', info: 'Nomor 3 digit, spasi → “_”; melaporkan nomor hilang/ganda.', def: {} },
+  rapikan: { short: 'RAPIKAN NAMA', label: 'Rapikan nama + cek nomor', info: 'Nomor 3 digit, spasi → “_”; memeriksa nomor hilang/ganda. Bila ada masalah alur BERHENTI dan menampilkan rinciannya.', def: { berhenti: 'ya' }, field: (p) => `<label>Jika ada nomor hilang / ganda / tanpa nomor <select class="input" data-k="berhenti">${opt([['ya', 'Berhenti & tanya saya (disarankan)'], ['lanjut', 'Lanjut saja, catat di laporan']], p.berhenti)}</select></label>` },
   topdf: { short: 'CONVERT ALL TO PDF', label: 'Ubah semua ke PDF', info: 'Gambar, teks, CSV, HTML, Word, Excel, PowerPoint → PDF.', def: {}, jadi: true },
   merge: { short: 'GABUNG PDF', label: 'Gabungkan jadi satu PDF', info: 'Satu file hasil: gabungan.pdf.', def: { urut: 'nomor' }, perlu: true, jadi: true, field: (p) => `<label>Urutan <select class="input" data-k="urut">${opt([['nomor', 'Menurut nomor di nama'], ['tetap', 'Urutan daftar']], p.urut)}</select></label>` },
   compress: { short: 'KOMPRES', label: 'Kompres PDF', info: 'Hasil yang tidak lebih kecil tidak dipakai.', def: { level: 'ebook' }, perlu: true, field: (p) => `<label>Tingkat <select class="input" data-k="level">${opt([['screen', 'Tinggi (≈72 dpi, gambar)'], ['ebook', 'Sedang (≈150 dpi, gambar)'], ['printer', 'Rendah (≈216 dpi, gambar)'], ['struktur', 'Pertahankan teks (aman)']], p.level)}</select></label>` },
@@ -178,10 +179,41 @@ export function mountPipeline(root) {
     pvSub(`Langkah ${i + 1} · ${STEPS[opsRun?.[i]?.id || steps[i]?.id]?.label || ''}`);
     setHtml(b, html`<div class="fl-work"><span class="fl-drop" aria-hidden="true"></span><div><b>Sedang dikerjakan…</b><p class="hint">${msg || ''}</p></div></div>`);
   }
-  function pvReport(i, rows, chips) {
+  const nomorChip = (n) => String(n).padStart(3, '0');
+  /** Rincian penomoran: apa yang hilang, apa yang ganda, apa yang tanpa nomor. */
+  function rincianHtml(a) {
+    const nm = (x) => html`<code>${x}</code>`;
+    return html`<div class="fl-detail">
+      <div class="fl-sum"><b>${a.total}</b> file · nomor <b>${a.min === null ? '—' : nomorChip(a.min)} – ${a.maks === null ? '—' : nomorChip(a.maks)}</b> · <span class="${a.hilang.length ? 'bad' : 'ok'}">${a.hilang.length} hilang</span> · <span class="${a.duplikat.length ? 'bad' : 'ok'}">${a.duplikat.length} nomor ganda</span> · <span class="${a.tanpaNomor.length ? 'bad' : 'ok'}">${a.tanpaNomor.length} tanpa nomor</span></div>
+      ${a.hilang.length ? html`<details open class="fl-sec miss"><summary>✕ Nomor hilang (${a.hilang.length})</summary><p class="fl-big">${a.hilangText}</p><p class="hint">Tidak ada file bernomor ini di antara 001 dan ${nomorChip(a.maks)}. Periksa apakah file belum diunggah atau salah ketik nomor.</p></details>` : ''}
+      ${a.duplikat.length ? html`<details open class="fl-sec dup"><summary>⚠ Nomor ganda (${a.duplikat.length})</summary>${a.duplikat.map((d) => html`<div class="fl-dup"><b>${nomorChip(d.no)}</b> dipakai ${d.files.length} file: ${d.files.map((f) => nm(f))}</div>`)}<p class="hint">Dua file dengan nomor sama: pastikan mana yang benar, ganti nomor salah satunya.</p></details>` : ''}
+      ${a.tanpaNomor.length ? html`<details open class="fl-sec dup"><summary>⚠ Tanpa nomor di awal nama (${a.tanpaNomor.length})</summary><div class="fl-dup">${a.tanpaNomor.map((f) => nm(f))}</div><p class="hint">File ini akan diurutkan di akhir (menurut abjad) saat digabung.</p></details>` : ''}
+      ${a.bermasalah ? '' : html`<p class="fl-okline">✓ Nomor lengkap dari 001 sampai ${nomorChip(a.maks)}, tidak ada yang ganda, semua file bernomor.</p>`}
+    </div>`;
+  }
+  let waitDec = null;
+  /** Hentikan alur & minta keputusan pengguna. Mengembalikan 'go' atau 'stop'. */
+  function pvDecide(i, a, plan, signal) {
+    return new Promise((resolve) => {
+      const b = pvBody(); if (!b) { resolve('go'); return; }
+      pvMode = 'dec'; pinI = -1; liveI = i;
+      pvSub(`Langkah ${i + 1} · Rapikan nama + cek nomor — MENUNGGU KEPUTUSAN`);
+      const ch = plan.filter((q) => q.berubah);
+      setHtml(b, html`<div class="fl-decide" role="alertdialog" aria-label="Penomoran bermasalah"><div class="fl-dhead"><span class="ic">⚠</span><div><b>Alur dihentikan sementara</b><p class="hint">Ada masalah penomoran. Periksa rincian di bawah sebelum melanjutkan — hasil gabungan bisa salah urut atau tidak lengkap.</p></div></div>
+        ${rincianHtml(a)}
+        <details class="fl-sec"><summary>Perubahan nama yang akan dilakukan (${ch.length})</summary><div class="fl-rep">${ch.length ? ch.map((q) => html`<div class="fl-row ok"><span class="nm"><s>${q.lama}</s><i>${q.baru}</i></span></div>`) : html`<p class="hint">Tidak ada nama yang perlu diubah.</p>`}</div></details>
+        <div class="row mt"><button class="btn btn-primary" type="button" data-dec="go">Lanjutkan tetap</button><button class="btn btn-ghost" type="button" data-dec="stop">Hentikan — saya perbaiki file dulu</button></div></div>`);
+      const fin = (v) => { waitDec = null; signal?.removeEventListener('abort', onAb); resolve(v); };
+      const onAb = () => fin('stop');
+      signal?.addEventListener('abort', onAb);
+      waitDec = fin;
+      b.closest('.panel')?.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+    });
+  }
+  function pvReport(i, rows, chips, detail) {
     const b = pvBody(); if (!b) return; pvMode = 'rep';
     pvSub(`Langkah ${i + 1} · ${STEPS[opsRun?.[i]?.id || steps[i]?.id]?.label || ''} — laporan pemeriksaan`);
-    setHtml(b, html`${chips?.length ? html`<div class="fl-chips">${chips.map((c) => html`<span class="chip ${c.k || ''}">${c.t}</span>`)}</div>` : ''}<div class="fl-rep">${rows.map((r) => html`<div class="fl-row ${r.k}"><span class="ic" aria-hidden="true">${ikon[r.k]}</span><span class="nm">${r.baru ? html`<s>${r.nama}</s><i>${r.baru}</i>` : r.nama}</span><span class="st">${r.st || ''}</span></div>`)}</div>`);
+    setHtml(b, html`${detail ? rincianHtml(detail) : ''}${chips?.length ? html`<div class="fl-chips">${chips.map((c) => html`<span class="chip ${c.k || ''}">${c.t}</span>`)}</div>` : ''}<div class="fl-rep">${rows.map((r) => html`<div class="fl-row ${r.k}"><span class="ic" aria-hidden="true">${ikon[r.k]}</span><span class="nm">${r.baru ? html`<s>${r.nama}</s><i>${r.baru}</i>` : r.nama}</span><span class="st">${r.st || ''}</span></div>`)}</div>`);
     const rep = b.querySelector('.fl-rep'); if (rep) rep.scrollTop = rep.scrollHeight;
   }
   async function pvCompare(i, s) {
@@ -219,7 +251,7 @@ export function mountPipeline(root) {
   }
   function pvShow(i) {
     const s = snap[i]; if (!s) { pvWork(i, 'menunggu giliran…'); return; }
-    if (s.t === 'rep') pvReport(i, s.rows, s.chips); else if (s.t === 'cmp') pvCompare(i, s); else pvWork(i, s.msg);
+    if (s.t === 'rep') pvReport(i, s.rows, s.chips, s.detail); else if (s.t === 'cmp') pvCompare(i, s); else pvWork(i, s.msg);
   }
   let opsRun = null;
 
@@ -239,6 +271,7 @@ export function mountPipeline(root) {
   const creep = (i) => { const n = $n(i); if (!n || n.dataset.s === 'done') return; n.style.setProperty('--dur', '16s'); n.style.setProperty('--ease', 'cubic-bezier(.1,.72,.25,1)'); n.style.setProperty('--p', 0.92); };
   const gerak = () => !gerakMati();
   const ui = {
+    hold: (i, on) => { const n = $n(i); if (n) n.dataset.s = on ? 'warn' : 'run'; },
     start: async (i) => {
       setNode(i, 'run', 0.2, 'Mulai…', 0.55);
       $n(i)?.scrollIntoView?.({ block: 'nearest', inline: 'center', behavior: gerak() ? 'smooth' : 'auto' });
@@ -278,6 +311,8 @@ export function mountPipeline(root) {
       r.addEventListener('click', (e) => {
         const t = e.target;
         if (t.closest('[data-edit]')) { draw(); return; }
+        const dc = t.closest('[data-dec]'); if (dc && waitDec) { waitDec(dc.dataset.dec); return; }
+        if (waitDec) return;
         const pn = t.closest('.fl-node[data-n]');
         if (pn && (running || ranState) && pn.dataset.n !== 'fin') {
           const i = +pn.dataset.n; if (!snap[i]) return;
@@ -365,12 +400,22 @@ export function mountPipeline(root) {
             const byName = new Map(docs.map((d) => [d.name, d]));
             const baru = plan.map((p) => ({ ...byName.get(p.lama), name: p.baru }));
             const a = analisisNomor(docs.map((d) => d.name));
+            const rin = analisisRinci(docs.map((d) => d.name));
+            if (s.p.berhenti !== 'lanjut' && rin.bermasalah) {
+              await ui.warn(si, `ada masalah nomor — alur dihentikan (${rin.hilang.length} hilang, ${rin.duplikat.length} ganda, ${rin.tanpaNomor.length} tanpa nomor)`);
+              status(`Berhenti di langkah ${si + 1}: menunggu keputusan Anda di panel Hasil / Pratinjau.`, 'warn');
+              ui.hold(si, true); sfx.cue('error');
+              const kep = await pvDecide(si, rin, plan, signal);
+              ui.hold(si, false);
+              if (kep === 'stop') throw new P.PdfError(signal.aborted ? 'Dibatalkan.' : `Dihentikan di langkah Rapikan nama: ${rin.hilang.length ? `nomor hilang ${rin.hilangText}` : ''}${rin.duplikat.length ? `${rin.hilang.length ? '; ' : ''}nomor ganda ${rin.duplikat.map((d) => nomorChip(d.no)).join(', ')}` : ''}${rin.tanpaNomor.length ? `${rin.hilang.length || rin.duplikat.length ? '; ' : ''}${rin.tanpaNomor.length} file tanpa nomor` : ''}. Perbaiki file lalu jalankan lagi.`);
+              pvMode = ''; status(`Langkah ${si + 1}: dilanjutkan tetap atas keputusan Anda.`, 'warn');
+            }
             docs = baru;
             const ch = plan.filter((p) => p.berubah).length;
             const mk = `${a.hilang.length ? `nomor hilang: ${daftar3(a.hilang)}` : ''}${a.duplikat.length ? `${a.hilang.length ? '; ' : ''}nomor ganda: ${daftar3(a.duplikat)}` : ''}`;
             notes.push(`Rapikan: ${ch} nama diubah${mk ? `; ${mk}` : ''}${a.tanpaNomor ? `; ${a.tanpaNomor} tanpa nomor` : ''}.`);
             cap = `${ch} nama diubah`; if (mk) warns.push(mk);
-            pvPut(si, { t: 'rep', rows: plan.map((q) => ({ k: 'ok', nama: q.lama, baru: q.berubah ? q.baru : '', st: q.berubah ? 'diubah' : 'sudah rapi' })), chips: [{ t: `${ch} nama diubah` }, ...(a.hilang.length ? [{ t: `nomor hilang: ${daftar3(a.hilang)}`, k: 'miss' }] : []), ...(a.duplikat.length ? [{ t: `nomor ganda: ${daftar3(a.duplikat)}`, k: 'dup' }] : []), ...(a.tanpaNomor ? [{ t: `${a.tanpaNomor} tanpa nomor`, k: 'dup' }] : []), ...(!mk && !a.tanpaNomor ? [{ t: 'nomor lengkap, tidak ada yang hilang/ganda' }] : [])] });
+            pvPut(si, { t: 'rep', detail: rin, rows: plan.map((q) => ({ k: 'ok', nama: q.lama, baru: q.berubah ? q.baru : '', st: q.berubah ? 'diubah' : 'sudah rapi' })), chips: [{ t: `${ch} nama diubah` }, ...(a.hilang.length ? [{ t: `nomor hilang: ${daftar3(a.hilang)}`, k: 'miss' }] : []), ...(a.duplikat.length ? [{ t: `nomor ganda: ${daftar3(a.duplikat)}`, k: 'dup' }] : []), ...(a.tanpaNomor ? [{ t: `${a.tanpaNomor} tanpa nomor`, k: 'dup' }] : []), ...(!mk && !a.tanpaNomor ? [{ t: 'nomor lengkap, tidak ada yang hilang/ganda' }] : [])] });
           } else if (s.id === 'topdf') {
             const out = []; const used = new Set(docs.filter((d) => isPdf(d.name)).map((d) => d.name.toLowerCase())); let n = 0;
             for (let i = 0; i < docs.length; i++) {

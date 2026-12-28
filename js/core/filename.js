@@ -126,3 +126,32 @@ export const fmt3 = (n) => String(n).padStart(3, '0');
 
 /** Format "001, 002, 005" dari daftar angka. */
 export const daftar3 = (arr) => arr.map(fmt3).join(', ');
+
+/** "3, 10–12, 20" dari daftar angka (3 digit). */
+export function rentangNomor(arr) {
+  const a = [...arr].sort((x, y) => x - y), out = [];
+  for (let i = 0; i < a.length;) {
+    let j = i; while (j + 1 < a.length && a[j + 1] === a[j] + 1) j++;
+    const f = (n) => String(n).padStart(3, '0');
+    out.push(j > i + 0 ? (j === i + 1 ? `${f(a[i])}, ${f(a[j])}` : `${f(a[i])}–${f(a[j])}`) : f(a[i]));
+    i = j + 1;
+  }
+  return out.join(', ');
+}
+
+/** Analisis rinci penomoran: nomor hilang (dengan rentang), nomor ganda (beserta file-filenya), file tanpa nomor. */
+export function analisisRinci(names) {
+  const peta = new Map(), tanpa = [];
+  for (const n of names) {
+    const no = ambilNomor(n);
+    if (no === null) { tanpa.push(n); continue; }
+    if (!peta.has(no)) peta.set(no, []);
+    peta.get(no).push(n);
+  }
+  const ada = [...peta.keys()].sort((a, b) => a - b);
+  const maks = ada.length ? ada[ada.length - 1] : null, min = ada.length ? ada[0] : null;
+  const hilang = [];
+  if (maks !== null) for (let i = 1; i <= maks; i++) if (!peta.has(i)) hilang.push(i);
+  const duplikat = ada.filter((n) => peta.get(n).length > 1).map((no) => ({ no, files: peta.get(no) }));
+  return { total: names.length, bernomor: names.length - tanpa.length, unik: ada.length, min, maks, hilang, hilangText: rentangNomor(hilang), duplikat, tanpaNomor: tanpa, bermasalah: !!(hilang.length || duplikat.length || (tanpa.length && ada.length)) };
+}
