@@ -72,7 +72,7 @@ export function mountTool(root, spec) {
       ${spec.addToWs === false ? '' : html`<label class="row mt" style="gap:8px;cursor:pointer"><input type="checkbox" id="kWs" ${spec.wsDefault === false ? '' : 'checked'}> <span>Tambahkan hasil ke My Files</span></label>`}
       <div id="kWarn" class="mt"></div>
       <div id="kProg" style="margin-top:18px"></div>
-      <div class="row mt"><button class="btn btn-primary" type="button" id="kRun">${ico(spec.icon || 'check')} ${spec.runLabel || 'Jalankan'}</button><button class="btn btn-ghost" type="button" id="kCancel" hidden>Batal</button><span class="hint" id="kSum" aria-live="polite"></span></div>
+      <div class="row mt"><button class="btn btn-primary" type="button" id="kRun">${ico(spec.icon || 'check')} ${spec.runLabel || 'Jalankan'}</button><button class="btn btn-ghost" type="button" id="kCancel" hidden>Batal</button>${spec.onReset ? html`<button class="btn btn-ghost" type="button" id="kNew" hidden>＋ Buat baru</button>` : ''}<span class="hint" id="kSum" aria-live="polite"></span></div>
       <p class="hint mt" id="kErr" role="alert"></p>
     </section>
     ${hasPv ? html`<section class="card panel pl-d" aria-labelledby="k3">
@@ -204,7 +204,7 @@ export function mountTool(root, spec) {
     catch (e) { $('#kErr').textContent = e.message; return; }
     if (!(await askConfirm({ title: spec.confirmTitle ? spec.confirmTitle(sel, opts) : `${spec.runLabel || 'Jalankan'}?`, body: 'Hasilnya dibuat sebagai file baru; file asli tidak diubah.', okText: spec.runLabel || 'Jalankan' }))) return;
 
-    busy = true; $('#kRun').disabled = true;
+    busy = true; $('#kRun').disabled = true; if ($('#kNew')) $('#kNew').hidden = true;
     const ac = new AbortController();
     const cancel = $('#kCancel'); cancel.hidden = false; cancel.onclick = () => ac.abort();
     try {
@@ -227,6 +227,7 @@ export function mountTool(root, spec) {
       renderResults($('#kOut'), outputs, { zipName: spec.zipName || 'hasil_myfile.zip', alreadyInWorkspace: !!addWs });
       logHistory({ op: spec.history || spec.runLabel, count: sel.length, status: 'ok' });
       sfx.cue('success');
+      if ($('#kNew')) $('#kNew').hidden = false;
       toast(spec.doneMsg ? spec.doneMsg(outputs, sel) : `Selesai: ${outputs.length} file dibuat.`);
       $('#kOut').scrollIntoView({ behavior: 'smooth', block: 'nearest' });
     } catch (e) {
@@ -235,6 +236,15 @@ export function mountTool(root, spec) {
       else { sfx.cue('error'); const m = e.message === 'empty' ? 'Tidak ada hasil yang bisa dibuat.' : errMsg(e); $('#kErr').textContent = m; toast(m, 'err'); logHistory({ op: spec.history || spec.runLabel, count: sel.length, status: 'err', note: m.slice(0, 120) }); }
     }
     cancel.hidden = true; busy = false; skipPv = true; refresh();
+  });
+
+  // "Buat baru": pilih ulang FILE saja; susunan langkah/pengaturan tetap
+  $('#kNew')?.addEventListener('click', () => {
+    if (busy) return;
+    sync(); checked.clear(); $('#kOut').replaceChildren(); $('#kErr').textContent = ''; $('#kNew').hidden = true;
+    spec.onReset?.(root); refresh();
+    root.querySelector('.pl-b')?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    toast('Pilih file baru; susunan langkah tetap dipakai.');
   });
 
   return () => { off(); pv?.destroy(); spec.cleanup?.(); root.classList.remove('no-pv'); };

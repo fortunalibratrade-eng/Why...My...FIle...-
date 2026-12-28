@@ -98,7 +98,7 @@ export function mountPipeline(root) {
       <label class="inl fl-auto"><input type="checkbox" data-smart-auto ${smartOn ? 'checked' : ''}> Urutan cerdas otomatis untuk file besar <span class="hint">(≥100 MB atau ≥40 file)</span></label>
       ${smartMsg ? html`<div class="fl-tip ok">✓ ${smartMsg}</div>` : ''}`);
   }
-  let snap = [], liveI = -1, pinI = -1, ranState = false, pvMode = '', pvSeq = 0, pvBusy = false, pvPending = null;
+  let contoh = [], snap = [], liveI = -1, pinI = -1, ranState = false, pvMode = '', pvSeq = 0, pvBusy = false, pvPending = null;
   const sideIn = makeSide(), sideOut = makeSide();
   let pvLast = 0, pvTimer = 0, creepT = 0;
   const outCfg = { mode: 'auto', nama: '', awalan: '', akhiran: '', tanggal: false };
@@ -126,7 +126,7 @@ export function mountPipeline(root) {
   };
   const clone = (id) => ({ id, p: { ...STEPS[id].def } });
   const host = () => root.querySelector('#pipe');
-  const resetSt = () => { clearTimeout(pvTimer); clearTimeout(creepT); snap = []; liveI = -1; pinI = -1; ranState = false; pvMode = ''; pvSeq++; pvPending = null; };
+  const resetSt = () => { clearTimeout(pvTimer); clearTimeout(creepT); snap = []; contoh = []; liveI = -1; pinI = -1; ranState = false; pvMode = ''; pvSeq++; pvPending = null; };
   const ARROW = '<svg class="fl-arrow-svg" viewBox="0 0 60 20" aria-hidden="true"><path class="fl-line" d="M2 10H52"/><path class="fl-head" d="M44 3l9 7-9 7"/></svg>';
 
   const nodeHtml = (i) => {
@@ -206,7 +206,9 @@ export function mountPipeline(root) {
     if (snapItem.t === 'cmp') {
       const besar = (x) => (x.size ?? x.data?.byteLength ?? 0) > 3e6;
       snapItem.plain = !snapItem.final && (besar(snapItem.before) || !isPdf(snapItem.before.name)) || (snapItem.final && besar(snapItem.before));
-      if (!snapItem.final) { // jangan membanjiri halaman dengan render saat proses berjalan
+      if (!snapItem.final) { // simpan contoh terbaik (file kecil agar bisa dirender) untuk dilihat lagi saat kotak diklik
+        if (!contoh[i] || (!snapItem.plain && contoh[i].plain)) contoh[i] = snapItem;
+        // jangan membanjiri halaman dengan render saat proses berjalan
         const dt = Date.now() - pvLast;
         if (dt < 1600) { snap[i] = snapItem; clearTimeout(pvTimer); pvTimer = setTimeout(() => { if (pinI >= 0 ? pinI === i : liveI === i) { pvLast = Date.now(); pvShow(i); } }, 1600 - dt); return; }
         pvLast = Date.now();
@@ -311,6 +313,7 @@ export function mountPipeline(root) {
         const f = e.target.closest('.pipe-field input[data-k]'); if (f) steps[+f.closest('.pipe-field').dataset.i].p[f.dataset.k] = f.value;
       });
     },
+    onReset: () => { resetSt(); sel = -1; running = false; smartMsg = ''; draw(); },
     onSelect: (sel2) => { selItems = sel2; smartDraw(); },
     read: () => { smartMsg = ''; if (smartOn && berat()) { const o = optimal(steps); if (o.changed) { steps = o.steps; sel = -1; smartMsg = 'Urutan dioptimalkan otomatis: Kompres dijalankan sebelum Gabung (hasil akhir sama, memori jauh lebih hemat).'; draw(); } } return { steps: steps.map((s) => ({ id: s.id, p: { ...s.p } })), out: { ...outCfg } }; },
     validate: (o, sel2) => {
@@ -405,7 +408,7 @@ export function mountPipeline(root) {
             docs = out; cap = s.id === 'compress' ? (hemat ? `hemat ${formatBytes(hemat)}` : 'sudah optimal') : `${docs.length} file`;
           }
           if (warns.length) await ui.warn(si, warns[0] + (warns.length > 1 ? ` (+${warns.length - 1})` : ''));
-          if (snap[si]?.t === 'cmp') pvPut(si, { ...snap[si], final: true });
+          if (contoh[si]) pvPut(si, { ...contoh[si], final: true, plain: undefined, note: `Hasil: ${cap}. ${contoh[si].note || ''}` });
           await ui.done(si, cap, false);
           status(`Langkah ${si + 1}/${total} · ${lab} selesai — ${cap}`);
         }

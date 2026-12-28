@@ -47,8 +47,18 @@ await p.click('.fl-node[data-n="0"]');await p.waitForTimeout(300);ok(await p.loc
 await p.click('.fl-node[data-n="1"]');await p.waitForFunction(()=>document.querySelectorAll('#flPvBody .pv-side img').length>=2,null,{timeout:60000});ok(await p.locator('#flPvBody .pv-side img').count()===2,'klik kotak 2: pratinjau Sebelum/Sesudah hasil convert PDF');
 await p.click('.fl-node[data-n="2"]');await p.waitForTimeout(2500);ok((await p.locator('#flPvBody').innerText()).includes('digabung'),'klik kotak 3: pratinjau hasil gabungan');
 await p.screenshot({path:'/tmp/flow_pv.png'});
+// Buat baru: pilih ulang FILE saja, langkah tetap
+ok(await p.locator('#kNew').isVisible(),'tombol Buat baru muncul setelah selesai');
+const nStep=await p.locator('.fl-node[data-n]').count();
+await p.click('#kNew');await p.waitForTimeout(500);
+ok(await p.locator('.pick-row input:checked, .pick-list input:checked').count()===0,'Buat baru: tidak ada file terpilih (pilih ulang file)');
+ok(await p.locator('.fl-node[data-n]').count()===nStep,'Buat baru: susunan langkah tetap');
+ok(await p.locator('.fl-node.done, .fl-node.is-done').count()===0,'Buat baru: kotak kembali kosong/idle');
+ok(await p.locator('#kOut > *').count()===0,'Buat baru: hasil lama dibersihkan');
+ok(await p.locator('#kNew').isHidden(),'tombol Buat baru tersembunyi lagi');
+{const cb=p.locator('.pick-list input[type=checkbox]');for(let i=0;i<await cb.count();i++)await cb.nth(i).check();}await p.waitForTimeout(300);
 // gagal: langkah butuh PDF tanpa topdf
-await p.click('[data-edit]');await p.click('.fl-node[data-n="1"]');await p.click('[data-rm="1"]');await p.click('#kRun');await p.waitForTimeout(300);
+if(await p.locator('[data-edit]').count())await p.click('[data-edit]');await p.click('.fl-node[data-n="1"]');await p.click('[data-rm="1"]');await p.click('#kRun');await p.waitForTimeout(300);
 ok(/butuh PDF/.test(await p.locator('#kErr').innerText()),'validasi: langkah butuh PDF memberi pesan jelas');
 ok(!errs.length,'tanpa error konsol '+errs.join('|').slice(0,200));
 console.log(pass+' lulus, '+fail+' gagal');await b.close();process.exit(fail?1:0)})();
