@@ -47,6 +47,14 @@ await p.click('.fl-node[data-n="0"]');await p.waitForTimeout(300);ok(await p.loc
 await p.click('.fl-node[data-n="1"]');await p.waitForFunction(()=>document.querySelectorAll('#flPvBody .pv-side img').length>=2,null,{timeout:60000});ok(await p.locator('#flPvBody .pv-side img').count()===2,'klik kotak 2: pratinjau Sebelum/Sesudah hasil convert PDF');
 await p.click('.fl-node[data-n="2"]');await p.waitForTimeout(2500);ok((await p.locator('#flPvBody').innerText()).includes('digabung'),'klik kotak 3: pratinjau hasil gabungan');
 await p.screenshot({path:'/tmp/flow_pv.png'});
+// klik SELESAI setelah selesai: kotak tetap hijau & ringkasan hasil akhir tampil; lalu klik langkah lain tetap menampilkan pratinjaunya
+await p.click('.fl-node[data-n="fin"]');await p.waitForTimeout(600);
+ok(await p.locator('.fl-node[data-s="done"]').count()===await p.locator('.fl-node[data-n]').count(),'klik SELESAI: semua kotak tetap hijau (tidak reset)');
+ok(/hasil akhir/.test(await p.locator('#flPvSub').innerText()),'klik SELESAI: ringkasan hasil akhir muncul di Hasil / Pratinjau');
+await p.click('.fl-node[data-n="2"]');await p.waitForTimeout(1200);
+ok((await p.locator('#flPvSub').innerText()).includes('Langkah 3')&&await p.locator('.fl-node.pin[data-n="2"]').count()===1,'klik langkah lagi setelah SELESAI: pratinjaunya muncul & kotak ditandai');
+await p.click('.fl-node[data-n="2"]');await p.waitForTimeout(500);
+ok((await p.locator('#flPvSub').innerText()).includes('Langkah 3'),'klik ulang kotak yang sama setelah selesai tidak menghilangkan pratinjau');
 // Buat baru: pilih ulang FILE saja, langkah tetap
 ok(await p.locator('#kNew').isVisible(),'tombol Buat baru muncul setelah selesai');
 const nStep=await p.locator('.fl-node[data-n]').count();
