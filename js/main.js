@@ -17,6 +17,16 @@ const quick = () => document.documentElement.dataset.motion === 'off' || matchMe
  * terbatas setelah animasi pembuka selesai, agar gerakannya terlihat halus — tidak pernah melampaui `real`.
  */
 const boot = {
+  lq: null,
+  /** Bilah air cair (liquid.js) menggantikan garis emas di pemuat awal. */
+  async liquid() {
+    try {
+      const host = document.querySelector('.boot-bar'); if (!host || quick()) return;
+      const { liquidBar } = await import('./components/liquid.js');
+      const box = document.createElement('div'); host.appendChild(box); host.classList.add('liquid');
+      this.lq = liquidBar(box, { base: [209, 180, 106], height: 16 }); this.lq.set(this.shown / 100);
+    } catch { /* tetap pakai garis emas */ }
+  },
   el: $('#boot'), fill: $('#bootFill'), msg: $('#bootMsg'), pct: $('#bootPct'), real: 0, shown: 0, events: [], reached: null, last: 0,
   set(p, msg) {
     this.real = Math.max(this.real, p);
@@ -39,6 +49,7 @@ const boot = {
     const p = this.shown;
     this.el?.style.setProperty('--p', String(p / 100));
     this.fill?.style.setProperty('--p', String(p / 100));
+    this.lq?.set(p / 100);
     if (this.pct) this.pct.textContent = Math.round(p) + '%';
     const vf = window.__vidFrac;
     const ev = vf !== undefined && vf < 1 && this.real >= 100 ? [0, `Menyiapkan animasi pembuka… ${Math.round(vf * 100)}%`] : [...this.events].reverse().find(([x]) => x <= p + 0.01);
@@ -71,6 +82,7 @@ const boot = {
 window.__onVid = () => boot.kick();
 
 async function main() {
+  boot.liquid();
   boot.set(4, 'Memuat pengaturan…');
   const { applyTheme, settings, setSetting, resolvedTheme } = await import('./core/settings.js');
   applyTheme();

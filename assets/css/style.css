@@ -947,3 +947,46 @@ html[data-motion="off"] .fl-w, html[data-motion="off"] .fl-b, html[data-motion="
 .fl-dhead p { margin: 2px 0 0; }
 .fl-decide .fl-rep { max-height: 220px; }
 .fl-decide .row { gap: 8px; flex-wrap: wrap; }
+
+/* ====================== v1.28 — Liquid glass: air kanvas + pipa SVG (dari referensi pengguna) ====================== */
+.flow { gap: 40px 48px; padding: 18px 28px 10px 6px; }
+.fl-cell { position: relative; z-index: 1; }
+.fl-rig { position: relative; width: 100%; }
+.fl-fill, .fl-arrow-svg { display: none !important; }
+.fl-cv { position: absolute; inset: 0; width: 100%; height: 100%; z-index: 1; pointer-events: none; border-radius: inherit; }
+.fl-glass { position: absolute; inset: 0; z-index: 3; pointer-events: none; border-radius: inherit;
+  background: linear-gradient(160deg, rgba(255,255,255,.22) 0, rgba(255,255,255,0) 34%), linear-gradient(0deg, rgba(0,0,0,.14), rgba(0,0,0,0) 40%);
+  box-shadow: inset 0 0 0 1px rgba(255,255,255,.16), inset 0 0 0 5px rgba(255,255,255,.035), inset 0 -10px 18px -12px rgba(0,0,0,.35); }
+.fl-node::after { display: none; }
+.fl-pct { position: absolute; right: 9px; top: 6px; z-index: 4; font: 700 .6rem/1 var(--font-mono, monospace); letter-spacing: .02em; opacity: .9; text-shadow: 0 1px 4px rgba(0,0,0,.5); color: #fff; pointer-events: none; }
+.fl-pct:empty { display: none; }
+.fl-lab { z-index: 4; }
+.fl-port { position: absolute; top: 50%; width: 10px; height: 10px; margin-top: -5px; border-radius: 50%; z-index: 5; pointer-events: none;
+  background: var(--surface-3); border: 1.5px solid var(--border-strong, var(--border)); transition: background .35s, box-shadow .35s, border-color .35s; }
+.fl-port.pi { left: -6px; } .fl-port.po { right: -6px; }
+.fl-rig[data-s="run"] .fl-port, .fl-rig[data-s="done"] .fl-port { background: #5fd39a; border-color: #d9fff0; box-shadow: 0 0 8px 1px rgba(95,211,154,.75); }
+.fl-rig[data-s="warn"] .fl-port { background: #facc15; border-color: #fff6c2; box-shadow: 0 0 8px 1px rgba(250,204,21,.8); }
+.fl-rig[data-s="err"] .fl-port.po { background: #f08f8a; border-color: #ffd9d7; }
+.fl-rig[data-s="done"] { animation: fl-hop .6s ease-out 1; }
+@keyframes fl-hop { 0% { transform: none; } 30% { transform: translateY(-5px); } 60% { transform: translateY(1px); } 100% { transform: none; } }
+.fl-pipes { position: absolute; left: 0; top: 0; pointer-events: none; overflow: visible; z-index: 0; }
+.pp-ch { fill: none; stroke: rgba(0,0,0,.3); stroke-width: 9; stroke-linecap: round; stroke-linejoin: round; }
+.pp-gd { fill: none; stroke: var(--text-2); stroke-width: 1.6; stroke-dasharray: 3 7; stroke-linecap: round; opacity: .55; }
+.pp-fl { fill: none; stroke: var(--ok, #5fd39a); stroke-width: 3.2; stroke-linecap: round; stroke-linejoin: round; stroke-dasharray: 10 8; opacity: 0; transition: opacity .3s; }
+.pp.active .pp-fl { opacity: 1; animation: pp-march .55s linear infinite; filter: drop-shadow(0 0 5px var(--ok, #5fd39a)); }
+.pp.on .pp-fl { opacity: .95; stroke-dasharray: none; filter: drop-shadow(0 0 3px var(--ok, #5fd39a)); }
+.pp.on .pp-gd, .pp.active .pp-gd { opacity: 0; }
+.pp.warn .pp-fl { stroke: #facc15; filter: drop-shadow(0 0 5px #facc15); }
+.pp-pk { fill: #effff8; filter: drop-shadow(0 0 5px var(--ok, #5fd39a)); }
+.pp.warn .pp-pk { fill: #fffbe0; filter: drop-shadow(0 0 5px #facc15); }
+.pp.dormant .pp-ch { opacity: .45; } .pp.dormant .pp-gd { stroke-dasharray: 2 8; opacity: .4; }
+@keyframes pp-march { to { stroke-dashoffset: -18; } }
+.fl-add { position: relative; z-index: 1; }
+@media (max-width: 560px) { .flow { gap: 34px 34px; padding-right: 22px; } }
+html.lite .fl-glass { display: none; }
+html[data-motion="off"] .pp-fl, html[data-motion="off"] .fl-rig { animation: none !important; }
+@media (prefers-reduced-motion: reduce) { .pp-fl, .fl-rig { animation: none !important; } }
+/* bar progres cair (liquid.js → liquidBar) */
+.lq-bar { position: relative; overflow: hidden; border-radius: 999px; border: 1px solid var(--border-strong, var(--border)); background: color-mix(in srgb, var(--surface-3) 80%, transparent); box-shadow: inset 0 2px 6px rgba(0,0,0,.35); }
+.lq-bar .lq-cv { position: absolute; inset: 0; width: 100%; height: 100%; border-radius: inherit; }
+.lq-bar::after { content: ''; position: absolute; inset: 0; border-radius: inherit; pointer-events: none; background: linear-gradient(180deg, rgba(255,255,255,.2), rgba(255,255,255,0) 45%); }

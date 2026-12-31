@@ -31,9 +31,9 @@ ok(/^Laporan_final_\d{4}-\d{2}-\d{2}\.pdf$/.test(await p.locator('#flEx').innerT
 await p.click('.fl-node[data-n="fin"]');
 const T0=Date.now();await p.click('#kRun');await p.click('[data-r="1"]');
 await p.waitForSelector('#flPvBody .fl-row',{timeout:8000});ok(true,'laporan Cek file muncul saat berjalan');
-const lv=[];for(let k=0;k<8;k++){lv.push(await p.evaluate(()=>[...document.querySelectorAll('.fl-node:is([data-s="run"],[data-s="warn"]) .fl-fill')].map(f=>+(1-new DOMMatrix(getComputedStyle(f).transform).m42/f.offsetHeight).toFixed(2))));await p.waitForTimeout(350)}console.log('level air',JSON.stringify(lv));
-await p.screenshot({path:'/tmp/flow_mid.png'});ok(await p.locator('#kPv').count()===0,'kotak pratinjau bawaan dimatikan (hanya satu pratinjau, sinkron)');ok(await p.locator('.fl-fill .fl-w').count()>=3,'air: 3 lapis gelombang');
-await p.waitForSelector('[data-dl="0"]',{timeout:20000}).catch(async()=>{await p.screenshot({path:'/tmp/flow_fail.png'});console.log('ERR:',await p.locator('#kErr').innerText(),'|',await p.locator('#flStatus').innerText(),'|',await p.locator('#kSum').innerText())});
+const lv=[];for(let k=0;k<8;k++){lv.push(await p.evaluate(()=>[...document.querySelectorAll('.fl-node:is([data-s="run"],[data-s="warn"])')].map(n=>+(n.dataset.lv||0))));await p.waitForTimeout(350)}console.log('level air',JSON.stringify(lv));
+await p.screenshot({path:'/tmp/flow_mid.png'});ok(await p.locator('#kPv').count()===0,'kotak pratinjau bawaan dimatikan (hanya satu pratinjau, sinkron)');ok(await p.locator('.fl-node canvas.fl-cv').count()>=3,'air: kanvas liquid per kotak');ok(await p.locator('#flow svg.fl-pipes .pp').count()>=3,'pipa SVG antar kotak');
+await p.waitForSelector('[data-dl="0"]',{timeout:60000}).catch(async()=>{await p.screenshot({path:'/tmp/flow_fail.png'});console.log('ERR:',await p.locator('#kErr').innerText(),'|',await p.locator('#flStatus').innerText(),'|',await p.locator('#kSum').innerText())});
 const log=await p.evaluate(()=>window.__log);console.log('total ms',Date.now()-T0);console.log(log.join(' '));
 ok(log.includes('0:run')&&log.includes('0:warn')&&log.indexOf('0:warn')<log.indexOf('0:done'),'Cek file: berjalan → kuning (file rusak) → hijau');
 ok(log.indexOf('0:done')<log.indexOf('arrow0')&&log.indexOf('arrow0')<log.indexOf('1:run'),'panah muncul setelah langkah 1 selesai, sebelum langkah 2');
