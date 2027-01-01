@@ -3,6 +3,7 @@
 import { Liquid, paletteFrom, rgbOf, addActor, removeActor, wake, motionOff } from './liquid.js';
 
 const NS = 'http://www.w3.org/2000/svg';
+const run0 = (n) => n.dataset.s === 'run' || n.dataset.s === 'warn';
 const el = (n, a = {}) => { const e = document.createElementNS(NS, n); for (const k in a) e.setAttribute(k, a[k]); return e; };
 const WARN = [250, 204, 21];
 
@@ -31,7 +32,7 @@ export function bindFlow(host) {
   for (const n of nodes) {
     const cv = n.querySelector('canvas.fl-cv'); if (!cv) continue;
     const eng = new Liquid(cv, { orient: 'v' });
-    const S = { level: 0, cg: 0, s: 'idle', pal: null, palS: '', tLv: 0, lastPct: -1, wasDone: false };
+    const S = { level: 0, lv: 0, vis: true, cg: 0, s: 'idle', pal: null, palS: '', tLv: 0, lastPct: -1, wasDone: false };
     const rig = n.closest('.fl-rig'), pct = n.querySelector('.fl-pct');
     const palette = () => {
       const cs = getComputedStyle(n), wc = rgbOf(cs.getPropertyValue('--wc').trim() || '#5fd39a'), wd = rgbOf(cs.getPropertyValue('--wd').trim() || '#1f8f5b');
@@ -40,6 +41,7 @@ export function bindFlow(host) {
     const act = {
       update(dt, t) {
         if (dead || !n.isConnected) { removeActor(act); return false; }
+        if (!S.vis && !run0(n)) return false;
         if (cv.width < 4 && !eng.resize()) return true;
         const s = n.dataset.s || 'idle', run = s === 'run' || s === 'warn';
         if (S.palS !== s || !S.pal) palette();
@@ -49,8 +51,13 @@ export function bindFlow(host) {
         if (run && n.dataset.creep) { S.cg = Math.max(S.cg, p); S.cg += (0.92 - S.cg) * Math.min(1, dt * 0.13); target = Math.max(target, S.cg); } else if (!run) S.cg = 0;
         if (s === 'err') target = S.level; // gagal: air berhenti di tempat
         const before = S.level;
-        if (inst || s === 'idle') S.level = target; else S.level += (target - S.level) * (1 - Math.exp(-dt / (s === 'done' ? 0.32 : 0.26)));
-        if (Math.abs(S.level - target) < 0.002) S.level = target;
+        if (inst || s === 'idle') { S.level = target; S.lv = 0; }
+        else { // pegas teredam kritis: naik mulus tanpa patah, tanpa lonjakan kecepatan
+          const k = s === 'done' ? 70 : 42, c = 2 * Math.sqrt(k);
+          S.lv += ((target - S.level) * k - c * S.lv) * dt; S.level += S.lv * dt;
+          if (S.level < 0) { S.level = 0; S.lv = 0; }
+          if (Math.abs(S.level - target) < 0.0015 && Math.abs(S.lv) < 0.01) { S.level = target; S.lv = 0; }
+        }
         const pouring = !inst && (run || (s === 'done' && S.level < 0.985)) && S.level < 0.995;
         if (s === 'done' && !S.wasDone && !inst) { eng.splash(0.5, 230, false, S.level); }
         S.wasDone = s === 'done';
@@ -65,6 +72,7 @@ export function bindFlow(host) {
     const wk = () => wake();
     const mo = new MutationObserver(wk); mo.observe(n, { attributes: true, attributeFilter: ['data-s', 'style', 'data-creep'] }); obs.push(mo);
     const ro = typeof ResizeObserver !== 'undefined' ? new ResizeObserver(() => { eng.resize(); wk(); }) : null; ro?.observe(n); obs.push({ disconnect: () => ro?.disconnect() });
+    if (typeof IntersectionObserver !== 'undefined') { const io = new IntersectionObserver((es) => { S.vis = es[es.length - 1].isIntersecting; if (S.vis) wk(); }); io.observe(n); obs.push(io); }
     n.addEventListener('pointerdown', (e) => {
       if (motionOff()) return; const r = n.getBoundingClientRect();
       eng.splash(Math.min(0.95, Math.max(0.05, (e.clientX - r.left) / r.width)), 170, false, Math.max(0.15, S.level)); wk();
@@ -117,9 +125,9 @@ export function bindFlow(host) {
       let busy = false;
       for (const P of pipes) {
         if (P.state !== 'active' || !P.len) continue;
-        busy = true; P.t += dt * 0.92;
+        busy = true; P.t += dt * 1.2;
         if (!P.packets.length) for (let q = 0; q < 4; q++) { const c = el('circle', { class: 'pp-pk', r: q === 0 ? 4 : 3 }); P.g.appendChild(c); P.packets.push(c); }
-        P.packets.forEach((c, q) => { const u = (((P.t + q * 0.24) % 1) + 1) % 1, pt = P.fl.getPointAtLength(u * P.len); c.setAttribute('cx', pt.x); c.setAttribute('cy', pt.y); c.setAttribute('opacity', (Math.sin(u * Math.PI) * 0.95).toFixed(2)); });
+        P.packets.forEach((c, q) => { const r0 = (((P.t + q * 0.22) % 1) + 1) % 1, u = r0 * r0 * (3 - 2 * r0) * 0.6 + r0 * 0.4, pt = P.fl.getPointAtLength(u * P.len); c.setAttribute('cx', pt.x); c.setAttribute('cy', pt.y); c.setAttribute('opacity', (Math.sin(u * Math.PI) * 0.95).toFixed(2)); });
       }
       return busy;
     },

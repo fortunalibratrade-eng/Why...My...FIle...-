@@ -309,11 +309,11 @@ export function mountPipeline(root) {
       clearTimeout(creepT);
       setNode(i, 'done', 1, cap, 0.9);
       await raf2();
-      if (gerak()) await tidur(880);
+      if (gerak()) await tidur(520);
       const w = nodeMem[i]?.warned;
-      if (gerak()) { fx?.pipe(i, 'active', w); await tidur(1000); }
+      if (gerak()) { fx?.pipe(i, 'active', w); await tidur(760); }
       fx?.pipe(i, 'done', w);
-      if (gerak() && !last) await tidur(200);
+      if (gerak() && !last) await tidur(120);
     },
     err: (i, msg) => { setNode(i, 'err', null, '✕ ' + msg); status(msg, 'err'); },
   };

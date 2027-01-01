@@ -30,7 +30,7 @@ export function paletteFrom(base, deep) {
 export class Liquid {
   constructor(canvas, { orient = 'v', cols } = {}) {
     this.canvas = canvas; this.ctx = canvas.getContext('2d'); this.orient = orient;
-    this.cols = cols || (lite() ? 40 : orient === 'h' ? 56 : 72);
+    this.cols = cols || (lite() ? 32 : orient === 'h' ? 44 : 56);
     this.W = 200; this.H = 100; this.w = 200; this.h = 100; this.dpr = 1; // W,H nyata; w,h bingkai internal (v: sama, h: tertukar)
     this.hs = new Float32Array(this.cols); this.vs = new Float32Array(this.cols);
     this.ld = new Float32Array(this.cols); this.rd = new Float32Array(this.cols);
@@ -39,7 +39,7 @@ export class Liquid {
   }
   resize() {
     const r = this.canvas.getBoundingClientRect(); if (r.width < 6 || r.height < 6) return false;
-    this.dpr = Math.min(window.devicePixelRatio || 1, lite() ? 1.25 : 2);
+    this.dpr = Math.min(window.devicePixelRatio || 1, lite() ? 1 : 1.5);
     this.W = r.width; this.H = r.height;
     if (this.orient === 'h') { this.w = r.height; this.h = r.width; } else { this.w = r.width; this.h = r.height; }
     this.canvas.width = Math.round(r.width * this.dpr); this.canvas.height = Math.round(r.height * this.dpr);
@@ -62,7 +62,12 @@ export class Liquid {
     for (let i = 0; i < this.cols; i++) if (Math.abs(this.hs[i]) > 0.04 || Math.abs(this.vs[i]) > 0.5) return true;
     return false;
   }
+  /** Fisika dipecah jadi langkah kecil (maks ~1/75 dtk) supaya tetap stabil & halus walau frame-rate turun. */
   step(dt, level, pouring, warn, accelX, rotVel, t) {
+    const k = dt > 0.0135 ? Math.min(3, Math.ceil(dt / 0.0135)) : 1, d = dt / k;
+    for (let i = 0; i < k; i++) this.sub(d, level, pouring, warn, accelX, rotVel, t - dt + d * (i + 1));
+  }
+  sub(dt, level, pouring, warn, accelX, rotVel, t) {
     const n = this.cols, w = this.w, h = this.h, pN = Math.max(0, Math.min(1, level)), base = this.baseY(pN), A = this.aggr;
     this.pour += ((pouring && pN < 0.995 ? 1 : 0) - this.pour) * Math.min(1, dt * 11); this.scroll += dt * 14;
     if (this.pour > 0.15 && pN < 0.995) {
@@ -128,8 +133,8 @@ export class Liquid {
       ctx.save(); ctx.beginPath();
       for (let i = 0; i < n; i++) { const px = i * st, py = sy(i); if (i === 0) ctx.moveTo(px, py); else ctx.lineTo(px, py); }
       ctx.strokeStyle = pal.meniscus; ctx.lineWidth = 2.6;
-      if (!lite()) { ctx.shadowColor = warn ? 'rgba(250,204,21,.9)' : `rgba(${pal.rgb},.88)`; ctx.shadowBlur = 10; }
-      ctx.stroke(); ctx.shadowBlur = 0;
+      if (!lite()) { ctx.save(); ctx.lineWidth = 7; ctx.strokeStyle = warn ? 'rgba(250,204,21,.2)' : `rgba(${pal.rgb},.2)`; ctx.stroke(); ctx.restore(); }
+      ctx.stroke();
       for (let i = 2; i < n - 2; i++) { const sl = Math.abs(this.hs[i + 1] - this.hs[i - 1]); if (sl > 2.4) { ctx.beginPath(); ctx.arc(i * st, sy(i), Math.min(2.6, sl * 0.42), 0, 6.2832); ctx.fillStyle = `rgba(255,255,255,${Math.min(0.85, sl * 0.14)})`; ctx.fill(); } }
       ctx.restore();
     }
@@ -138,7 +143,7 @@ export class Liquid {
       ctx.save(); ctx.beginPath(); ctx.moveTo(cx - w0, 0); ctx.lineTo(cx + w0, 0);
       for (let y = 0; y <= ty; y += 8) ctx.lineTo(cx + w0 / Math.sqrt(1 + y * 0.022) + Math.sin(this.scroll - y * 0.16) * 0.8, y);
       for (let y = ty; y >= 0; y -= 8) ctx.lineTo(cx - w0 / Math.sqrt(1 + y * 0.022) + Math.sin(this.scroll - y * 0.16) * 0.8, y);
-      ctx.closePath(); ctx.fillStyle = pal.stream; if (!lite()) { ctx.shadowColor = warn ? '#facc15' : pal.bright; ctx.shadowBlur = 8; } ctx.fill(); ctx.restore();
+      ctx.closePath(); ctx.fillStyle = pal.stream; ctx.fill(); ctx.restore();
     }
     for (const s of this.splashes) { ctx.beginPath(); ctx.arc(s.x, s.y, s.r, 0, 6.2832); ctx.fillStyle = s.warn ? `rgba(254,249,195,${s.life * 0.92})` : `rgba(226,255,250,${s.life * 0.92})`; ctx.fill(); }
     for (const b of this.beads) { ctx.beginPath(); ctx.arc(b.x, b.y, b.r, 0, 6.2832); ctx.fillStyle = 'rgba(255,255,255,.45)'; ctx.fill(); }
